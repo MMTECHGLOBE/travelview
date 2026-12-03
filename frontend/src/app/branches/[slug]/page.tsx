@@ -15,6 +15,7 @@ import {
 import { Branch } from '@citystar/shared';
 import { AvailableCategoryItem, fetchAvailability, fetchBranchBySlug } from '@/lib/api';
 import { formatNaira } from '@/lib/utils';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { PublicFooter } from '@/components/PublicFooter';
 import { LuxuryDateRangePicker } from '@/components/LuxuryDateRangePicker';
@@ -26,6 +27,7 @@ function getDateOffset(days: number): string {
 function BranchDetailContent() {
   const params = useParams();
   const searchParams = useSearchParams();
+  const { settings } = useSiteSettings();
   const slug = String(params.slug || '');
 
   const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') || getDateOffset(0));
@@ -158,7 +160,23 @@ function BranchDetailContent() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {categories.map((cat) => (
+              {categories.map((cat) => {
+                const normalizedCatPath = `/branches/${slug}/rooms/${cat.slug}`.toLowerCase();
+                const matchedShowcase =
+                  settings.editorialShowcase.find(
+                    (tile) =>
+                      tile.href.split('?')[0].replace(/\/+$/, '').toLowerCase() === normalizedCatPath
+                  ) ||
+                  settings.editorialShowcase.find((tile) =>
+                    tile.href
+                      .split('?')[0]
+                      .replace(/\/+$/, '')
+                      .toLowerCase()
+                      .endsWith(`/rooms/${cat.slug.toLowerCase()}`)
+                  );
+                const coverImage = matchedShowcase?.image || cat.images?.[0] || '/hero-main.jpg';
+
+                return (
                 <div
                   key={cat.id}
                   className="rounded-2xl overflow-hidden bg-surface-card border border-surface-border flex flex-col justify-between shadow-sm hover:border-brand-action hover:shadow-lg transition-all duration-300"
@@ -167,7 +185,7 @@ function BranchDetailContent() {
                     <div
                       className="h-44 bg-cover bg-center relative"
                       style={{
-                        backgroundImage: `url('${cat.images?.[0] || '/hero-main.jpg'}')`,
+                        backgroundImage: `url('${coverImage}')`,
                       }}
                     >
                       <span
@@ -229,7 +247,8 @@ function BranchDetailContent() {
                     </Link>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

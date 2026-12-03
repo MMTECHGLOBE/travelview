@@ -28,6 +28,7 @@ import {
 } from '@/lib/api';
 import { formatNaira } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { PublicFooter } from '@/components/PublicFooter';
 import { LuxuryDateRangePicker } from '@/components/LuxuryDateRangePicker';
@@ -46,6 +47,7 @@ function RoomCategoryCheckoutContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { settings } = useSiteSettings();
 
   const slug = String(params.slug || '');
   const categorySlug = String(params.categorySlug || '');
@@ -103,13 +105,32 @@ function RoomCategoryCheckoutContent() {
   }, [slug, categorySlug, checkIn, checkOut]);
 
   useEffect(() => {
+    setActiveImage(0);
     if (slug && categorySlug) loadData();
   }, [slug, categorySlug, loadData]);
 
   const nights = calcNights(checkIn, checkOut);
   const totalAmount = category ? category.basePricePerNight * nights : 0;
-  const galleryImages =
-    category?.images && category.images.length > 0 ? category.images : ['/hero-main.jpg'];
+
+  // Match the homepage Showroom Featured Grid image for this category so the first photo always matches the homepage
+  const normalizedCatPath = `/branches/${slug}/rooms/${categorySlug}`.toLowerCase();
+  const matchedShowcase =
+    settings.editorialShowcase.find(
+      (tile) => tile.href.split('?')[0].replace(/\/+$/, '').toLowerCase() === normalizedCatPath
+    ) ||
+    settings.editorialShowcase.find((tile) =>
+      tile.href
+        .split('?')[0]
+        .replace(/\/+$/, '')
+        .toLowerCase()
+        .endsWith(`/rooms/${categorySlug.toLowerCase()}`)
+    );
+
+  const rawCategoryImages = category?.images && category.images.length > 0 ? category.images : [];
+  const mergedImages = matchedShowcase?.image
+    ? [matchedShowcase.image, ...rawCategoryImages.filter((img) => img !== matchedShowcase.image)]
+    : rawCategoryImages;
+  const galleryImages = mergedImages.length > 0 ? mergedImages : ['/hero-main.jpg'];
   const safeActiveImage = activeImage >= galleryImages.length ? 0 : activeImage;
 
   const goPrevImage = () =>
