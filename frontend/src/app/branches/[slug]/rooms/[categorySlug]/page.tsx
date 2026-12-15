@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Branch } from '@citystar/shared';
+import { Branch, resolveCategoryGalleryImages } from '@citystar/shared';
 import {
   AvailableCategoryItem,
   BookingRecord,
@@ -112,25 +112,14 @@ function RoomCategoryCheckoutContent() {
   const nights = calcNights(checkIn, checkOut);
   const totalAmount = category ? category.basePricePerNight * nights : 0;
 
-  // Match the homepage Showroom Featured Grid image for this category so the first photo always matches the homepage
-  const normalizedCatPath = `/branches/${slug}/rooms/${categorySlug}`.toLowerCase();
-  const matchedShowcase =
-    settings.editorialShowcase.find(
-      (tile) => tile.href.split('?')[0].replace(/\/+$/, '').toLowerCase() === normalizedCatPath
-    ) ||
-    settings.editorialShowcase.find((tile) =>
-      tile.href
-        .split('?')[0]
-        .replace(/\/+$/, '')
-        .toLowerCase()
-        .endsWith(`/rooms/${categorySlug.toLowerCase()}`)
-    );
-
-  const rawCategoryImages = category?.images && category.images.length > 0 ? category.images : [];
-  const mergedImages = matchedShowcase?.image
-    ? [matchedShowcase.image, ...rawCategoryImages.filter((img) => img !== matchedShowcase.image)]
-    : rawCategoryImages;
-  const galleryImages = mergedImages.length > 0 ? mergedImages : ['/hero-main.jpg'];
+  // Resolve canonical real uploaded photos across Homepage CMS and RoomCategory (never mixing Unsplash stock placeholders)
+  const galleryImages = resolveCategoryGalleryImages({
+    branchSlug: slug,
+    categorySlug,
+    categoryImages: category?.images,
+    editorialShowcase: settings.editorialShowcase,
+    branchHeroImage: branch?.heroImage,
+  });
   const safeActiveImage = activeImage >= galleryImages.length ? 0 : activeImage;
 
   const goPrevImage = () =>

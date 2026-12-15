@@ -338,3 +338,95 @@ export const uploadBrandAssetSchema = z.object({
 
 export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;
 export type UploadBrandAssetInput = z.infer<typeof uploadBrandAssetSchema>;
+
+/**
+ * Returns true if the URL is a default seeded stock / placeholder image
+ * (Unsplash stock photos or default static hero fallbacks) rather than a real uploaded photo.
+ */
+export function isStockPlaceholderImage(url?: string | null): boolean {
+  if (!url) return true;
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  return (
+    trimmed.includes('images.unsplash.com') ||
+    trimmed === '/hero-main.jpg' ||
+    trimmed === '/experience-story.jpg'
+  );
+}
+
+/**
+ * Extracts `{ branchSlug, categorySlug }` from a category link such as
+ * `/branches/damaturu/rooms/economy` (ignoring query strings or trailing slashes).
+ */
+export function parseCategoryHref(
+  href?: string | null
+): { branchSlug: string; categorySlug: string } | null {
+  if (!href) return null;
+  const cleanPath = href.split('?')[0].split('#')[0].replace(/\/+$/, '');
+  const match = cleanPath.match(/^\/branches\/([^/]+)\/rooms\/([^/]+)$/i);
+  if (!match) return null;
+  return {
+    branchSlug: match[1].toLowerCase(),
+    categorySlug: match[2].toLowerCase(),
+  };
+}
+
+/**
+ * Resolves the canonical gallery image list for a room category across all pages:
+ * - Once real (non-stock) photos exist on the category or its matching homepage showcase tile,
+ *   ONLY real uploaded photos are returned (never mixed with Unsplash stock placeholders).
+ * - Falls back to the branch's real uploaded cover photo (if any), then raw images, then '/hero-main.jpg'.
+ */
+export function resolveCategoryGalleryImages(params: {
+  branchSlug: string;
+  categorySlug: string;
+  categoryImages?: string[] | null;
+  editorialShowcase?: EditorialShowcaseItem[] | null;
+  branchHeroImage?: string | null;
+}): string[] {
+  const { branchSlug, categorySlug, categoryImages, editorialShowcase, branchHeroImage } = params;
+  const rawCatImages = Array.isArray(categoryImages)
+    ? categoryImages.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(Boolean)
+    : [];
+  const realCatImages = rawCatImages.filter((img) => !isStockPlaceholderImage(img));
+
+  const normalizedPath = `/branches/${branchSlug}/rooms/${categorySlug}`.toLowerCase();
+  const showcaseList = Array.isArray(editorialShowcase) ? editorialShowcase : [];
+  const matchedShowcase =
+    showcaseList.find(
+      (tile) => tile.href.split('?')[0].replace(/\/+$/, '').toLowerCase() === normalizedPath
+    ) ||
+    showcaseList.find((tile) =>
+      tile.href
+        .split('?')[0]
+        .replace(/\/+$/, '')
+        .toLowerCase()
+        .endsWith(`/rooms/${categorySlug.toLowerCase()}`)
+    );
+
+  const realShowcaseImage =
+    matchedShowcase?.image && !isStockPlaceholderImage(matchedShowcase.image)
+      ? matchedShowcase.image.trim()
+      : null;
+
+  if (realCatImages.length > 0) {
+    if (realShowcaseImage && !realCatImages.includes(realShowcaseImage)) {
+      return [...realCatImages, realShowcaseImage];
+    }
+    return realCatImages;
+  }
+
+  if (realShowcaseImage) {
+    return [realShowcaseImage];
+  }
+
+  if (branchHeroImage && !isStockPlaceholderImage(branchHeroImage)) {
+    return [branchHeroImage.trim()];
+  }
+
+  if (rawCatImages.length > 0) {
+    return rawCatImages;
+  }
+
+  return ['/hero-main.jpg'];
+}

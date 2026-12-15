@@ -3,6 +3,9 @@ import {
   createRoomCategorySchema,
   createRoomSchema,
   frontDeskCheckInSchema,
+  isStockPlaceholderImage,
+  normalizeSiteSettings,
+  parseCategoryHref,
   toggleRoomMaintenanceSchema,
   updateRoomCategorySchema,
   uuidSchema,
@@ -201,10 +204,21 @@ opsRouter.patch(
   validateRequest({ params: idParamSchema, body: updateRoomCategorySchema }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const existing = await prisma.roomCategory.findUnique({ where: { id: req.params.id } });
+      const existing = await prisma.roomCategory.findUnique({
+        where: { id: req.params.id },
+        include: { branch: { select: { slug: true } } },
+      });
       if (!existing) throw new NotFoundError('Room category not found.');
       if (req.scopedBranchId && existing.branchId !== req.scopedBranchId) {
         throw new NotFoundError('Room category not found in your branch.');
+      }
+
+      let nextImages: string[] | undefined = req.body.images;
+      if (Array.isArray(nextImages)) {
+        const trimmed = nextImages.map((u: string) => u.trim()).filter(Boolean);
+        const realOnly = trimmed.filter((u: string) => !isStockPlaceholderImage(u));
+        // Once real uploaded photos are provided, strip any seeded stock/Unsplash placeholders
+        nextImages = realOnly.length > 0 ? realOnly : trimmed;
       }
 
       const updated = await prisma.roomCategory.update({
@@ -217,10 +231,51 @@ opsRouter.patch(
             : {}),
           ...(req.body.maxGuests !== undefined ? { maxGuests: req.body.maxGuests } : {}),
           ...(req.body.amenities !== undefined ? { amenities: req.body.amenities } : {}),
-          ...(req.body.images !== undefined ? { images: req.body.images } : {}),
+          ...(nextImages !== undefined ? { images: nextImages } : {}),
           ...(req.body.isActive !== undefined ? { isActive: req.body.isActive } : {}),
         },
       });
+
+      // Bidirectional sync: mirror the category's primary uploaded photo onto any matching
+      // Homepage Showroom Featured Grid card so the exact same image appears everywhere.
+      const primaryUploaded = updated.images.find((u) => !isStockPlaceholderImage(u));
+      if (primaryUploaded) {
+        try {
+          const WEBSITE_CMS_KEY = 'travelview_website_cms';
+          const row = await prisma.siteSetting.findUnique({ where: { key: WEBSITE_CMS_KEY } });
+          const cms = normalizeSiteSettings(row?.value);
+          let changed = false;
+          const updatedShowcase = cms.editorialShowcase.map((tile) => {
+            const parsed = parseCategoryHref(tile.href);
+            if (
+              parsed &&
+              parsed.branchSlug === existing.branch.slug.toLowerCase() &&
+              parsed.categorySlug === existing.slug.toLowerCase()
+            ) {
+              changed = true;
+              return { ...tile, image: primaryUploaded };
+            }
+            return tile;
+          });
+
+          if (changed) {
+            await prisma.siteSetting.upsert({
+              where: { key: WEBSITE_CMS_KEY },
+              update: {
+                value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
+                updatedBy: req.staff?.id ?? null,
+              },
+              create: {
+                key: WEBSITE_CMS_KEY,
+                value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
+                updatedBy: req.staff?.id ?? null,
+              },
+            });
+          }
+        } catch (syncErr) {
+          console.warn('[Ops:Category] Failed to sync primary photo to homepage CMS:', syncErr);
+        }
+      }
 
       res.json(
         successResponse({

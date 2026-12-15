@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import {
+  isStockPlaceholderImage,
   normalizeSiteSettings,
+  parseCategoryHref,
   updateSiteSettingsSchema,
   uploadBrandAssetSchema,
 } from '@citystar/shared';
@@ -34,8 +36,44 @@ settingsRouter.get('/', async (_req: Request, res: Response, next: NextFunction)
       where: { key: WEBSITE_CMS_KEY },
     });
 
+    const settings = mergeSettings(row?.value);
+
+    // If any editorialShowcase tile still has a stock placeholder image, automatically
+    // display the real uploaded room category photo if one exists in the database.
+    const tilesNeedingSync = settings.editorialShowcase
+      .map((tile, idx) => ({ idx, tile, parsed: parseCategoryHref(tile.href) }))
+      .filter((entry) => entry.parsed && isStockPlaceholderImage(entry.tile.image));
+
+    if (tilesNeedingSync.length > 0) {
+      const slugs = Array.from(new Set(tilesNeedingSync.map((e) => e.parsed!.categorySlug)));
+      const categories = await prisma.roomCategory.findMany({
+        where: { slug: { in: slugs } },
+        select: {
+          slug: true,
+          images: true,
+          branch: { select: { slug: true } },
+        },
+      });
+
+      const hydratedShowcase = [...settings.editorialShowcase];
+      for (const entry of tilesNeedingSync) {
+        const exactCat =
+          categories.find(
+            (c) =>
+              c.branch.slug.toLowerCase() === entry.parsed!.branchSlug &&
+              c.slug.toLowerCase() === entry.parsed!.categorySlug
+          ) || categories.find((c) => c.slug.toLowerCase() === entry.parsed!.categorySlug);
+
+        const realCatImg = exactCat?.images?.find((img) => !isStockPlaceholderImage(img));
+        if (realCatImg) {
+          hydratedShowcase[entry.idx] = { ...entry.tile, image: realCatImg };
+        }
+      }
+      settings.editorialShowcase = hydratedShowcase;
+    }
+
     res.setHeader('Cache-Control', 'no-store, max-age=0');
-    res.json(successResponse(mergeSettings(row?.value)));
+    res.json(successResponse(settings));
   } catch (err) {
     next(err);
   }
@@ -98,6 +136,41 @@ settingsRouter.put(
           updatedBy: req.staff?.id ?? null,
         },
       });
+
+      // Bidirectional sync: when Super Admin sets a real photo on a Homepage Showcase card
+      // that links to a room category, mirror it onto that RoomCategory (and strip stock placeholders)
+      // so the exact uploaded image appears across every section of the category.
+      if (Array.isArray(req.body.editorialShowcase)) {
+        for (const tile of merged.editorialShowcase) {
+          const parsed = parseCategoryHref(tile.href);
+          if (!parsed || isStockPlaceholderImage(tile.image)) continue;
+
+          const branch = await prisma.branch.findUnique({
+            where: { slug: parsed.branchSlug },
+            select: { id: true },
+          });
+          if (!branch) continue;
+
+          const category = await prisma.roomCategory.findUnique({
+            where: {
+              branchId_slug: {
+                branchId: branch.id,
+                slug: parsed.categorySlug,
+              },
+            },
+            select: { id: true, images: true },
+          });
+          if (!category) continue;
+
+          const existingRealImages = (category.images || []).filter(
+            (img) => !isStockPlaceholderImage(img) && img !== tile.image
+          );
+          await prisma.roomCategory.update({
+            where: { id: category.id },
+            data: { images: [tile.image, ...existingRealImages] },
+          });
+        }
+      }
 
       res.json(successResponse(mergeSettings(saved.value)));
     } catch (err) {

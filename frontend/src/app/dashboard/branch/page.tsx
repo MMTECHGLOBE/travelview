@@ -2,10 +2,11 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Branch, ROLE_LABELS, StaffProfile, StaffRole } from '@citystar/shared';
+import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isStockPlaceholderImage } from '@citystar/shared';
 import { BedDouble, Building2, Check, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import {
   createOpsCategory,
   createOpsRoom,
@@ -63,6 +64,7 @@ async function compressImageToDataUri(file: File): Promise<string> {
 function BranchManagerContent() {
   const searchParams = useSearchParams();
   const { staffProfile } = useAuth();
+  const { refreshSettings } = useSiteSettings();
   const isSuperAdmin = staffProfile?.role === 'super_admin';
 
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -177,7 +179,7 @@ function BranchManagerContent() {
         basePricePerNight: Number(catRate),
         maxGuests: Number(catMaxGuests),
         amenities: ['Air Conditioning', 'High-Speed Wi-Fi', '24/7 Power'],
-        images: ['/hero-main.jpg'],
+        images: [],
         isActive: true,
       });
       setCatName('');
@@ -201,22 +203,28 @@ function BranchManagerContent() {
 
   const handleUploadCategoryFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = '';
     if (files.length === 0) return;
     try {
       const encoded = await Promise.all(files.map((f) => compressImageToDataUri(f)));
-      setDraftImages((prev) => [...prev, ...encoded]);
-      setFeedback({ type: 'ok', text: `Added ${encoded.length} photo(s). Click Save Photos to publish.` });
+      // Automatically replace seeded stock/Unsplash placeholders once real photos are uploaded
+      setDraftImages((prev) => [
+        ...prev.filter((u) => !isStockPlaceholderImage(u)),
+        ...encoded,
+      ]);
+      setFeedback({ type: 'ok', text: `Added ${encoded.length} photo(s) (stock placeholders removed). Click Save Photos to publish.` });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Image upload failed.' });
-    } finally {
-      e.target.value = '';
     }
   };
 
   const handleAddImageUrl = () => {
     const url = newImageUrl.trim();
     if (!url) return;
-    setDraftImages((prev) => [...prev, url]);
+    setDraftImages((prev) => [
+      ...(isStockPlaceholderImage(url) ? prev : prev.filter((u) => !isStockPlaceholderImage(u))),
+      url,
+    ]);
     setNewImageUrl('');
   };
 
@@ -224,13 +232,15 @@ function BranchManagerContent() {
     setSavingPhotos(true);
     setFeedback(null);
     try {
+      const realOnly = draftImages.filter((u) => !isStockPlaceholderImage(u));
+      const imagesToSave = realOnly.length > 0 ? realOnly : draftImages;
       await updateOpsCategory(cat.id, {
         branchId: selectedBranchId,
-        images: draftImages,
+        images: imagesToSave,
       });
-      setFeedback({ type: 'ok', text: `Saved ${draftImages.length} photo(s) for ${cat.name}.` });
+      setFeedback({ type: 'ok', text: `Saved ${imagesToSave.length} photo(s) for ${cat.name} across all pages.` });
       setPhotoCatId(null);
-      await loadBranchWorkspace();
+      await Promise.all([loadBranchWorkspace(), refreshSettings()]);
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Failed to save photos.' });
     } finally {
@@ -596,9 +606,14 @@ function BranchManagerContent() {
                           alt={`${cat.name} ${idx + 1}`}
                           className="w-full h-24 object-cover"
                         />
-                        {idx === 0 && (
+                        {idx === 0 && !isStockPlaceholderImage(imgUrl) && (
                           <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-brand-navy text-ink-inverse text-[9px] font-bold">
                             COVER
+                          </span>
+                        )}
+                        {isStockPlaceholderImage(imgUrl) && (
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-bold">
+                            STOCK
                           </span>
                         )}
                         <div className="p-1.5 flex items-center justify-between gap-1 bg-surface-card">

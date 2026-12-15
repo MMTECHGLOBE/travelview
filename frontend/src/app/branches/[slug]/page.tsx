@@ -12,7 +12,7 @@ import {
   Phone,
   Users,
 } from 'lucide-react';
-import { Branch } from '@citystar/shared';
+import { Branch, resolveCategoryGalleryImages } from '@citystar/shared';
 import { AvailableCategoryItem, fetchAvailability, fetchBranchBySlug } from '@/lib/api';
 import { formatNaira } from '@/lib/utils';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
@@ -161,20 +161,13 @@ function BranchDetailContent() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {categories.map((cat) => {
-                const normalizedCatPath = `/branches/${slug}/rooms/${cat.slug}`.toLowerCase();
-                const matchedShowcase =
-                  settings.editorialShowcase.find(
-                    (tile) =>
-                      tile.href.split('?')[0].replace(/\/+$/, '').toLowerCase() === normalizedCatPath
-                  ) ||
-                  settings.editorialShowcase.find((tile) =>
-                    tile.href
-                      .split('?')[0]
-                      .replace(/\/+$/, '')
-                      .toLowerCase()
-                      .endsWith(`/rooms/${cat.slug.toLowerCase()}`)
-                  );
-                const coverImage = matchedShowcase?.image || cat.images?.[0] || '/hero-main.jpg';
+                const coverImage = resolveCategoryGalleryImages({
+                  branchSlug: slug,
+                  categorySlug: cat.slug,
+                  categoryImages: cat.images,
+                  editorialShowcase: settings.editorialShowcase,
+                  branchHeroImage: branch?.heroImage,
+                })[0];
 
                 return (
                 <div
