@@ -29,9 +29,19 @@
   --tv-ink-primary: 9 30 50;       /* #091E32 */
   --tv-ink-muted: 82 92 104;       /* #525C68 */
   --tv-ink-inverse: 255 255 255;   /* #FFFFFF */
+
+  /* Enterprise Hospitality Forest-Green & Champagne Gold Tokens */
+  --tv-forest-950: 8 33 26;        /* #08211A Deep Forest Obsidian */
+  --tv-forest-900: 13 49 39;       /* #0D3127 Signature Forest Sidebar */
+  --tv-forest-800: 20 69 55;       /* #144537 Forest Hover / Active */
+  --tv-forest-700: 27 90 72;       /* #1B5A48 Forest Primary Action */
+  --tv-forest-600: 34 110 88;      /* #226E58 Forest Accent */
+  --tv-forest-100: 233 243 239;    /* #E9F3EF Soft Forest Tint */
+  --tv-forest-50: 244 248 246;     /* #F4F8F6 Airy Forest Mist */
+  --tv-champagne: 197 160 89;      /* #C5A059 Sparingly-Used Gold */
 }
 
-/* Dark Mode — Deep Ocean Slate Canvas, Elevated Slate Cards & Soft Teal Buttons */
+/* Dark Mode — Deep Forest-Slate Canvas, Elevated Cards & Emerald-Teal Actions */
 .dark {
   --color-bg-canvas: #07131E;
   --color-bg-surface: #0E2133;
@@ -58,6 +68,15 @@
   --tv-ink-primary: 250 248 245;   /* #FAF8F5 */
   --tv-ink-muted: 158 176 194;     /* #9EB0C2 */
   --tv-ink-inverse: 255 255 255;   /* #FFFFFF */
+
+  --tv-forest-950: 5 22 17;
+  --tv-forest-900: 9 34 27;
+  --tv-forest-800: 15 52 41;
+  --tv-forest-700: 25 84 67;
+  --tv-forest-600: 42 135 108;
+  --tv-forest-100: 16 46 38;
+  --tv-forest-50: 11 31 26;
+  --tv-champagne: 208 171 100;
 }
 
 @layer base {

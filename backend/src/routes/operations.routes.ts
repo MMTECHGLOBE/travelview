@@ -839,3 +839,646 @@ opsRouter.get(
     }
   }
 );
+
+// =============================================================================
+// 6. EXECUTIVE OPERATIONS COMMAND CENTRE (REAL-TIME DB ANALYTICS)
+// =============================================================================
+
+function toIsoDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function parseDateParam(val: unknown): Date | null {
+  if (typeof val !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val.trim())) return null;
+  const parsed = new Date(`${val.trim()}T00:00:00.000Z`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+opsRouter.get(
+  '/command-center',
+  requireRole('super_admin', 'corporate_viewer', 'branch_manager', 'front_desk', 'accounts'),
+  enforceBranchScope('branchId'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const todayIso = toIsoDate(new Date());
+      const todayStart = new Date(`${todayIso}T00:00:00.000Z`);
+      const todayEnd = new Date(`${todayIso}T23:59:59.999Z`);
+
+      const preset = typeof req.query.preset === 'string' ? req.query.preset : '30d';
+      let rangeEnd = parseDateParam(req.query.endDate) ?? todayStart;
+      let rangeStart = parseDateParam(req.query.startDate);
+
+      if (!rangeStart) {
+        if (preset === 'today') {
+          rangeStart = new Date(todayStart);
+          rangeEnd = new Date(todayStart);
+        } else if (preset === '7d') {
+          rangeStart = new Date(rangeEnd.getTime() - 6 * 86_400_000);
+        } else {
+          rangeStart = new Date(rangeEnd.getTime() - 29 * 86_400_000);
+        }
+      }
+
+      if (rangeStart.getTime() > rangeEnd.getTime()) {
+        const tmp = rangeStart;
+        rangeStart = rangeEnd;
+        rangeEnd = tmp;
+      }
+
+      // Clamp to max 365 days for safe chart bucketing
+      const maxSpanMs = 365 * 86_400_000;
+      if (rangeEnd.getTime() - rangeStart.getTime() > maxSpanMs) {
+        rangeStart = new Date(rangeEnd.getTime() - maxSpanMs);
+      }
+
+      const rangeEndInclusive = new Date(`${toIsoDate(rangeEnd)}T23:59:59.999Z`);
+      const spanDays = Math.max(
+        1,
+        Math.round((rangeEnd.getTime() - rangeStart.getTime()) / 86_400_000) + 1
+      );
+      const prevEnd = new Date(rangeStart.getTime() - 1);
+      const prevStart = new Date(rangeStart.getTime() - spanDays * 86_400_000);
+
+      const branchFilter = req.scopedBranchId ? { branchId: req.scopedBranchId } : {};
+      const branchWhere = req.scopedBranchId ? { id: req.scopedBranchId } : {};
+
+      const [
+        branches,
+        rooms,
+        rangePayments,
+        previousPayments,
+        rangeBookings,
+        overlappingBookings,
+        pendingBookings,
+        todaysArrivalsRaw,
+        todaysDeparturesRaw,
+        recentReservationsRaw,
+        recentPaymentsRaw,
+      ] = await Promise.all([
+        prisma.branch.findMany({
+          where: branchWhere,
+          include: {
+            departments: { where: { isActive: true }, select: { id: true } },
+            rooms: { select: { id: true, status: true } },
+            payments: {
+              where: {
+                status: 'SUCCESS',
+                verifiedAt: { gte: rangeStart, lte: rangeEndInclusive },
+              },
+              select: { amount: true },
+            },
+            bookings: {
+              where: { bookingStatus: { in: ['CONFIRMED', 'CHECKED_IN'] } },
+              select: { id: true },
+            },
+          },
+          orderBy: { createdAt: 'asc' },
+        }),
+        prisma.room.findMany({
+          where: branchFilter,
+          select: { id: true, status: true, branchId: true },
+        }),
+        prisma.payment.findMany({
+          where: {
+            ...branchFilter,
+            status: 'SUCCESS',
+            verifiedAt: { gte: rangeStart, lte: rangeEndInclusive },
+          },
+          select: { amount: true, method: true, verifiedAt: true },
+        }),
+        prisma.payment.aggregate({
+          where: {
+            ...branchFilter,
+            status: 'SUCCESS',
+            verifiedAt: { gte: prevStart, lte: prevEnd },
+          },
+          _sum: { amount: true },
+        }),
+        prisma.booking.findMany({
+          where: {
+            ...branchFilter,
+            createdAt: { gte: rangeStart, lte: rangeEndInclusive },
+            bookingStatus: { notIn: ['CANCELLED', 'EXPIRED'] },
+          },
+          select: {
+            id: true,
+            paymentMethod: true,
+            guestEmail: true,
+            checkedInBy: true,
+            totalAmount: true,
+            payments: { select: { reference: true }, take: 2 },
+          },
+        }),
+        prisma.booking.findMany({
+          where: {
+            ...branchFilter,
+            bookingStatus: { in: ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'] },
+            checkInDate: { lte: rangeEnd },
+            checkOutDate: { gt: rangeStart },
+          },
+          select: { checkInDate: true, checkOutDate: true },
+        }),
+        prisma.booking.findMany({
+          where: {
+            ...branchFilter,
+            bookingStatus: { in: ['PENDING_PAYMENT', 'CONFIRMED'] },
+          },
+          select: { id: true, bookingStatus: true },
+        }),
+        prisma.booking.findMany({
+          where: {
+            ...branchFilter,
+            checkInDate: { gte: todayStart, lte: todayEnd },
+            bookingStatus: { in: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN'] },
+          },
+          include: {
+            branch: { select: { id: true, name: true } },
+            category: { select: { id: true, name: true } },
+            assignedRoom: { select: { roomNumber: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 15,
+        }),
+        prisma.booking.findMany({
+          where: {
+            ...branchFilter,
+            checkOutDate: { gte: todayStart, lte: todayEnd },
+            bookingStatus: { in: ['CHECKED_IN', 'CHECKED_OUT'] },
+          },
+          include: {
+            branch: { select: { id: true, name: true } },
+            category: { select: { id: true, name: true } },
+            assignedRoom: { select: { roomNumber: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 15,
+        }),
+        prisma.booking.findMany({
+          where: {
+            ...branchFilter,
+            createdAt: { gte: rangeStart, lte: rangeEndInclusive },
+          },
+          include: {
+            branch: { select: { id: true, name: true } },
+            category: { select: { id: true, name: true } },
+            assignedRoom: { select: { roomNumber: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+        }),
+        prisma.payment.findMany({
+          where: {
+            ...branchFilter,
+            verifiedAt: { gte: rangeStart, lte: rangeEndInclusive },
+          },
+          include: {
+            branch: { select: { id: true, name: true } },
+            booking: {
+              select: {
+                bookingRef: true,
+                guestName: true,
+                category: { select: { name: true } },
+              },
+            },
+          },
+          orderBy: [{ verifiedAt: 'desc' }, { id: 'desc' }],
+          take: 10,
+        }),
+      ]);
+
+      // Room Distribution & Real-Time Occupancy
+      const totalRooms = rooms.length;
+      const availableRooms = rooms.filter((r) => r.status === 'AVAILABLE').length;
+      const occupiedRooms = rooms.filter((r) => r.status === 'OCCUPIED').length;
+      const dirtyRooms = rooms.filter((r) => r.status === 'DIRTY').length;
+      const maintenanceRooms = rooms.filter((r) => r.status === 'MAINTENANCE').length;
+      const operationalRooms = Math.max(0, totalRooms - maintenanceRooms);
+      const occupancyRate =
+        operationalRooms > 0 ? Math.round((occupiedRooms / operationalRooms) * 1000) / 10 : 0;
+
+      // Revenue Totals & Delta
+      const totalRevenue = rangePayments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const previousRevenue = Number(previousPayments._sum.amount ?? 0);
+      const revenueChangePct =
+        previousRevenue > 0
+          ? Math.round(((totalRevenue - previousRevenue) / previousRevenue) * 1000) / 10
+          : null;
+
+      // Daily Revenue & Occupancy Series
+      const dayKeys: string[] = [];
+      for (let i = 0; i < spanDays; i++) {
+        dayKeys.push(toIsoDate(new Date(rangeStart.getTime() + i * 86_400_000)));
+      }
+
+      const revenueMap = new Map<string, { revenue: number; transactions: number }>();
+      for (const dk of dayKeys) {
+        revenueMap.set(dk, { revenue: 0, transactions: 0 });
+      }
+      for (const p of rangePayments) {
+        if (!p.verifiedAt) continue;
+        const dk = toIsoDate(p.verifiedAt);
+        const bucket = revenueMap.get(dk);
+        if (bucket) {
+          bucket.revenue += Number(p.amount);
+          bucket.transactions += 1;
+        }
+      }
+
+      const formatShortLabel = (iso: string) => {
+        const dt = new Date(`${iso}T00:00:00.000Z`);
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+      };
+
+      const revenueSeries = dayKeys.map((dk) => {
+        const b = revenueMap.get(dk)!;
+        return {
+          date: dk,
+          label: formatShortLabel(dk),
+          revenue: Math.round(b.revenue),
+          transactions: b.transactions,
+        };
+      });
+
+      const occupancySeries = dayKeys.map((dk) => {
+        if (dk === todayIso) {
+          return {
+            date: dk,
+            label: formatShortLabel(dk),
+            occupancyRate,
+            occupiedRooms,
+            operationalRooms,
+          };
+        }
+        const dayMs = new Date(`${dk}T00:00:00.000Z`).getTime();
+        let activeForDay = 0;
+        for (const bk of overlappingBookings) {
+          const ci = bk.checkInDate.getTime();
+          const co = bk.checkOutDate.getTime();
+          if (ci <= dayMs && dayMs < co) {
+            activeForDay += 1;
+          }
+        }
+        const cappedOccupied = Math.min(operationalRooms, activeForDay);
+        const rate =
+          operationalRooms > 0 ? Math.round((cappedOccupied / operationalRooms) * 1000) / 10 : 0;
+        return {
+          date: dk,
+          label: formatShortLabel(dk),
+          occupancyRate: rate,
+          occupiedRooms: cappedOccupied,
+          operationalRooms,
+        };
+      });
+
+      // Booking Sources Breakdown
+      const sourceBuckets = {
+        online_paystack: { key: 'online_paystack', label: 'Direct Online (Paystack)', count: 0, revenue: 0 },
+        website_pay_at_hotel: { key: 'website_pay_at_hotel', label: 'Website (Pay at Hotel)', count: 0, revenue: 0 },
+        front_desk_walkin: { key: 'front_desk_walkin', label: 'Front Desk Walk-In', count: 0, revenue: 0 },
+      };
+
+      for (const bk of rangeBookings) {
+        const amt = Number(bk.totalAmount);
+        const hasWalkInRef = bk.payments.some((p) => p.reference.startsWith('WLK_'));
+        const isWalkIn =
+          hasWalkInRef ||
+          bk.guestEmail.toLowerCase().startsWith('walkin-') ||
+          (bk.paymentMethod === 'PAY_AT_HOTEL' && Boolean(bk.checkedInBy));
+
+        if (bk.paymentMethod === 'PAYSTACK') {
+          sourceBuckets.online_paystack.count += 1;
+          sourceBuckets.online_paystack.revenue += amt;
+        } else if (isWalkIn) {
+          sourceBuckets.front_desk_walkin.count += 1;
+          sourceBuckets.front_desk_walkin.revenue += amt;
+        } else {
+          sourceBuckets.website_pay_at_hotel.count += 1;
+          sourceBuckets.website_pay_at_hotel.revenue += amt;
+        }
+      }
+
+      const totalSourceBookings = Math.max(1, rangeBookings.length);
+      const bookingSources = Object.values(sourceBuckets).map((s) => ({
+        ...s,
+        percentage: rangeBookings.length > 0 ? Math.round((s.count / totalSourceBookings) * 100) : 0,
+      }));
+
+      // Branch Breakdown
+      const branchStats = branches.map((b) => {
+        const bTotal = b.rooms.length;
+        const bOcc = b.rooms.filter((r) => r.status === 'OCCUPIED').length;
+        const bAvail = b.rooms.filter((r) => r.status === 'AVAILABLE').length;
+        const bDirty = b.rooms.filter((r) => r.status === 'DIRTY').length;
+        const bMaint = b.rooms.filter((r) => r.status === 'MAINTENANCE').length;
+        const bOps = Math.max(0, bTotal - bMaint);
+        return {
+          id: b.id,
+          name: b.name,
+          slug: b.slug,
+          state: b.state,
+          isActive: b.isActive,
+          departmentsCount: b.departments.length,
+          totalRooms: bTotal,
+          availableRooms: bAvail,
+          occupiedRooms: bOcc,
+          dirtyRooms: bDirty,
+          maintenanceRooms: bMaint,
+          occupancyRate: bOps > 0 ? Math.round((bOcc / bOps) * 1000) / 10 : 0,
+          revenue: b.payments.reduce((sum, p) => sum + Number(p.amount), 0),
+          activeBookings: b.bookings.length,
+        };
+      });
+
+      const serializeBookingItem = (b: {
+        id: string;
+        bookingRef: string;
+        guestName: string;
+        guestEmail: string;
+        guestPhone: string;
+        checkInDate: Date;
+        checkOutDate: Date;
+        nights: number;
+        totalAmount: unknown;
+        paymentMethod: string;
+        paymentStatus: string;
+        bookingStatus: string;
+        createdAt: Date;
+        branch: { id: string; name: string };
+        category: { id: string; name: string };
+        assignedRoom: { roomNumber: string } | null;
+      }) => ({
+        id: b.id,
+        bookingRef: b.bookingRef,
+        guestName: b.guestName,
+        guestEmail: b.guestEmail,
+        guestPhone: b.guestPhone,
+        checkInDate: toIsoDate(b.checkInDate),
+        checkOutDate: toIsoDate(b.checkOutDate),
+        nights: b.nights,
+        totalAmount: Number(b.totalAmount),
+        paymentMethod: b.paymentMethod,
+        paymentStatus: b.paymentStatus,
+        bookingStatus: b.bookingStatus,
+        createdAt: b.createdAt.toISOString(),
+        branchName: b.branch.name,
+        categoryName: b.category.name,
+        assignedRoomNumber: b.assignedRoom?.roomNumber ?? null,
+      });
+
+      const pendingPaymentCount = pendingBookings.filter((b) => b.bookingStatus === 'PENDING_PAYMENT').length;
+      const confirmedUpcomingCount = pendingBookings.filter((b) => b.bookingStatus === 'CONFIRMED').length;
+
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      res.json(
+        successResponse({
+          range: {
+            startDate: toIsoDate(rangeStart),
+            endDate: toIsoDate(rangeEnd),
+            days: spanDays,
+          },
+          hotelStatus: {
+            activeBranches: branches.filter((b) => b.isActive).length,
+            totalBranches: branches.length,
+            operationalRooms,
+            totalRooms,
+            liveCheckInsToday: todaysArrivalsRaw.filter((b) => b.bookingStatus === 'CHECKED_IN').length,
+          },
+          kpis: {
+            totalRevenue,
+            previousRevenue,
+            revenueChangePct,
+            paymentsCount: rangePayments.length,
+            occupancyRate,
+            availableRooms,
+            occupiedRooms,
+            dirtyRooms,
+            maintenanceRooms,
+            totalRooms,
+            pendingReservations: pendingBookings.length,
+            pendingPaymentCount,
+            confirmedUpcomingCount,
+            todaysCheckIns: todaysArrivalsRaw.length,
+            todaysCheckedInCount: todaysArrivalsRaw.filter((b) => b.bookingStatus === 'CHECKED_IN').length,
+            todaysDeparturesCount: todaysDeparturesRaw.length,
+          },
+          revenueSeries,
+          occupancySeries,
+          bookingSources,
+          roomDistribution: {
+            available: availableRooms,
+            occupied: occupiedRooms,
+            dirty: dirtyRooms,
+            maintenance: maintenanceRooms,
+            total: totalRooms,
+          },
+          todaysArrivals: todaysArrivalsRaw.map(serializeBookingItem),
+          todaysDepartures: todaysDeparturesRaw.map(serializeBookingItem),
+          recentReservations: recentReservationsRaw.map(serializeBookingItem),
+          recentPayments: recentPaymentsRaw.map((p) => ({
+            id: p.id,
+            reference: p.reference,
+            amount: Number(p.amount),
+            method: p.method,
+            status: p.status,
+            verifiedAt: p.verifiedAt ? p.verifiedAt.toISOString() : null,
+            branchName: p.branch.name,
+            bookingRef: p.booking.bookingRef,
+            guestName: p.booking.guestName,
+            categoryName: p.booking.category.name,
+          })),
+          branches: branchStats,
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// =============================================================================
+// 7. RESERVATIONS REGISTRY & GUEST DIRECTORY (REAL DATABASE VIEWS)
+// =============================================================================
+
+opsRouter.get(
+  '/bookings',
+  requireRole('super_admin', 'corporate_viewer', 'branch_manager', 'front_desk', 'accounts'),
+  enforceBranchScope('branchId'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const branchFilter = req.scopedBranchId ? { branchId: req.scopedBranchId } : {};
+      const status = typeof req.query.status === 'string' && req.query.status !== 'ALL' ? req.query.status : undefined;
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const startDate = parseDateParam(req.query.startDate);
+      const endDate = parseDateParam(req.query.endDate);
+
+      const bookings = await prisma.booking.findMany({
+        where: {
+          ...branchFilter,
+          ...(status
+            ? {
+                bookingStatus: status as
+                  | 'PENDING_PAYMENT'
+                  | 'CONFIRMED'
+                  | 'CHECKED_IN'
+                  | 'CHECKED_OUT'
+                  | 'CANCELLED'
+                  | 'EXPIRED',
+              }
+            : {}),
+          ...(startDate || endDate
+            ? {
+                checkInDate: {
+                  ...(startDate ? { gte: startDate } : {}),
+                  ...(endDate ? { lte: new Date(`${toIsoDate(endDate)}T23:59:59.999Z`) } : {}),
+                },
+              }
+            : {}),
+          ...(search
+            ? {
+                OR: [
+                  { bookingRef: { contains: search, mode: 'insensitive' } },
+                  { guestName: { contains: search, mode: 'insensitive' } },
+                  { guestEmail: { contains: search, mode: 'insensitive' } },
+                  { guestPhone: { contains: search, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
+        },
+        include: {
+          branch: { select: { id: true, name: true, slug: true } },
+          category: { select: { id: true, name: true } },
+          assignedRoom: { select: { id: true, roomNumber: true, floor: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 150,
+      });
+
+      res.json(
+        successResponse(
+          bookings.map((b) => ({
+            id: b.id,
+            bookingRef: b.bookingRef,
+            branchId: b.branchId,
+            branchName: b.branch.name,
+            categoryId: b.categoryId,
+            categoryName: b.category.name,
+            assignedRoomNumber: b.assignedRoom?.roomNumber ?? null,
+            guestName: b.guestName,
+            guestEmail: b.guestEmail,
+            guestPhone: b.guestPhone,
+            whatsappNumber: b.whatsappNumber,
+            checkInDate: toIsoDate(b.checkInDate),
+            checkOutDate: toIsoDate(b.checkOutDate),
+            nights: b.nights,
+            totalAmount: Number(b.totalAmount),
+            paymentMethod: b.paymentMethod,
+            paymentStatus: b.paymentStatus,
+            bookingStatus: b.bookingStatus,
+            createdAt: b.createdAt.toISOString(),
+          }))
+        )
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+opsRouter.get(
+  '/guests',
+  requireRole('super_admin', 'corporate_viewer', 'branch_manager', 'front_desk'),
+  enforceBranchScope('branchId'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const branchFilter = req.scopedBranchId ? { branchId: req.scopedBranchId } : {};
+      const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
+
+      const bookings = await prisma.booking.findMany({
+        where: branchFilter,
+        include: {
+          branch: { select: { name: true } },
+          category: { select: { name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+      });
+
+      const guestMap = new Map<
+        string,
+        {
+          id: string;
+          guestName: string;
+          guestEmail: string;
+          guestPhone: string;
+          whatsappNumber: string | null;
+          totalStays: number;
+          totalNights: number;
+          totalSpend: number;
+          lastCheckIn: string;
+          lastBranchName: string;
+          lastCategoryName: string;
+          currentStatus: 'IN_HOUSE' | 'UPCOMING' | 'PAST';
+          isVip: boolean;
+        }
+      >();
+
+      for (const b of bookings) {
+        const key = (b.guestEmail || b.guestPhone).trim().toLowerCase();
+        const existing = guestMap.get(key);
+        const isCountedStay = b.bookingStatus !== 'CANCELLED' && b.bookingStatus !== 'EXPIRED';
+        const spend = b.paymentStatus === 'PAID' || b.bookingStatus === 'CHECKED_IN' || b.bookingStatus === 'CHECKED_OUT'
+          ? Number(b.totalAmount)
+          : 0;
+        const statusRank =
+          b.bookingStatus === 'CHECKED_IN'
+            ? 'IN_HOUSE'
+            : b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'PENDING_PAYMENT'
+            ? 'UPCOMING'
+            : 'PAST';
+
+        if (!existing) {
+          guestMap.set(key, {
+            id: key,
+            guestName: b.guestName,
+            guestEmail: b.guestEmail,
+            guestPhone: b.guestPhone,
+            whatsappNumber: b.whatsappNumber,
+            totalStays: isCountedStay ? 1 : 0,
+            totalNights: isCountedStay ? b.nights : 0,
+            totalSpend: spend,
+            lastCheckIn: toIsoDate(b.checkInDate),
+            lastBranchName: b.branch.name,
+            lastCategoryName: b.category.name,
+            currentStatus: statusRank,
+            isVip: spend >= 200_000,
+          });
+        } else {
+          if (isCountedStay) {
+            existing.totalStays += 1;
+            existing.totalNights += b.nights;
+          }
+          existing.totalSpend += spend;
+          if (statusRank === 'IN_HOUSE' || (statusRank === 'UPCOMING' && existing.currentStatus === 'PAST')) {
+            existing.currentStatus = statusRank;
+          }
+          existing.isVip = existing.totalStays >= 2 || existing.totalSpend >= 200_000;
+        }
+      }
+
+      let guests = Array.from(guestMap.values());
+      if (search) {
+        guests = guests.filter(
+          (g) =>
+            g.guestName.toLowerCase().includes(search) ||
+            g.guestEmail.toLowerCase().includes(search) ||
+            g.guestPhone.toLowerCase().includes(search)
+        );
+      }
+
+      guests.sort((a, b) => b.totalSpend - a.totalSpend || b.totalStays - a.totalStays);
+      res.json(successResponse(guests));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
