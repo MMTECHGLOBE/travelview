@@ -9,6 +9,7 @@ import {
 } from '@citystar/shared';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
+import { getStaffProfileMeta } from '../services/staff-profile-meta';
 import { createRateLimiter } from '../middleware/rate-limit.middleware';
 import { validateRequest } from '../middleware/validate.middleware';
 import { successResponse } from '../utils/api-response';
@@ -77,6 +78,7 @@ async function buildMePayload(account: { id: string; email: string; fullName: st
 
   const permissions = staffProfile ? getPermissionsForRole(staffProfile.role) : [];
   const defaultDashboard = getDashboardRouteForRole(staffProfile?.role ?? null);
+  const meta = staffProfile ? await getStaffProfileMeta(staffProfile.id) : null;
 
   return {
     user: {
@@ -84,7 +86,14 @@ async function buildMePayload(account: { id: string; email: string; fullName: st
       email: account.email,
       fullName: account.fullName,
     },
-    staffProfile,
+    staffProfile: staffProfile
+      ? {
+          ...staffProfile,
+          avatarUrl: meta?.avatarUrl ?? null,
+          jobTitle: meta?.jobTitle ?? null,
+          bio: meta?.bio ?? null,
+        }
+      : null,
     permissions,
     defaultDashboard,
   };

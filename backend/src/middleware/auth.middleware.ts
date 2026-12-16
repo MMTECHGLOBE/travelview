@@ -10,6 +10,7 @@ import {
 import jwt from 'jsonwebtoken';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
+import { getStaffProfileMeta } from '../services/staff-profile-meta';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors';
 
 interface JwtPayload {
@@ -144,6 +145,8 @@ export async function attachStaffProfile(
       );
     }
 
+    const meta = await getStaffProfileMeta(record.id);
+
     req.staff = {
       id: record.id,
       branchId: record.branchId,
@@ -151,6 +154,9 @@ export async function attachStaffProfile(
       fullName: record.fullName,
       email: record.email,
       phone: record.phone,
+      avatarUrl: meta.avatarUrl,
+      jobTitle: meta.jobTitle,
+      bio: meta.bio,
       role: record.role as StaffRole,
       isActive: record.isActive,
       invitedBy: record.invitedBy,

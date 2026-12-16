@@ -18,6 +18,7 @@ interface AuthContextValue {
   loading: boolean;
   authError: string | null;
   refreshMe: (explicitToken?: string) => Promise<MeResponse | null>;
+  applyMeState: (me: MeResponse) => void;
   signOut: () => Promise<void>;
 }
 
@@ -85,6 +86,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshMe]);
 
+  const applyMeState = useCallback((me: MeResponse) => {
+    setUser(me.user);
+    setStaffProfile(me.staffProfile);
+    setPermissions(me.permissions);
+    setDefaultDashboard(me.defaultDashboard);
+  }, []);
+
   const signOut = useCallback(async () => {
     clearAuthToken();
     resetState();
@@ -100,6 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         authError,
         refreshMe,
+        applyMeState,
         signOut,
       }}
     >

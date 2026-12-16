@@ -117,6 +117,9 @@ export interface StaffProfile {
   fullName: string;
   email: string;
   phone: string | null;
+  avatarUrl?: string | null;
+  jobTitle?: string | null;
+  bio?: string | null;
   role: StaffRole;
   isActive: boolean;
   invitedBy: string | null;

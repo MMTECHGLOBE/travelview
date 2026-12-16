@@ -164,6 +164,19 @@ export const updateHousekeepingLogSchema = z.object({
   status: z.enum(HOUSEKEEPING_STATUSES),
 });
 
+export const updateOwnProfileSchema = z.object({
+  fullName: z.string().min(2, 'Full name must be at least 2 characters').max(120).optional(),
+  phone: z.string().max(40).nullable().optional(),
+  jobTitle: z.string().max(100).nullable().optional(),
+  bio: z.string().max(500).nullable().optional(),
+  avatarUrl: z.string().nullable().optional(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(6, 'New password must be at least 6 characters').max(128),
+});
+
 export type CreateBranchInput = z.infer<typeof createBranchSchema>;
 export type UpdateBranchInput = z.infer<typeof updateBranchSchema>;
 export type InviteStaffInput = z.infer<typeof inviteStaffSchema>;
@@ -173,3 +186,5 @@ export type CreateRoomInput = z.infer<typeof createRoomSchema>;
 export type AvailabilityQueryInput = z.infer<typeof availabilityQuerySchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type WalkInBookingInput = z.infer<typeof walkInBookingSchema>;
+export type UpdateOwnProfileInput = z.infer<typeof updateOwnProfileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

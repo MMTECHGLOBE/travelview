@@ -19,9 +19,10 @@ import {
   Receipt,
   Sparkles,
   Sun,
+  UserCircle,
   X,
 } from 'lucide-react';
-import { ROLE_LABELS, StaffRole } from '@citystar/shared';
+import { ROLE_LABELS, STAFF_ROLES, StaffRole } from '@citystar/shared';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -30,7 +31,7 @@ interface NavLink {
   label: string;
   description: string;
   href: string;
-  group: 'Executive' | 'Property Operations';
+  group: 'Executive' | 'Property Operations' | 'Account';
   roles: StaffRole[];
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -92,9 +93,17 @@ const DASHBOARD_LINKS: NavLink[] = [
     roles: ['super_admin', 'branch_manager', 'kitchen', 'procurement', 'food_and_beverage'],
     icon: ChefHat,
   },
+  {
+    label: 'My Profile',
+    description: 'Photo & Account Details',
+    href: '/dashboard/profile',
+    group: 'Account',
+    roles: [...STAFF_ROLES],
+    icon: UserCircle,
+  },
 ];
 
-const NAV_GROUPS: Array<NavLink['group']> = ['Executive', 'Property Operations'];
+const NAV_GROUPS: Array<NavLink['group']> = ['Executive', 'Property Operations', 'Account'];
 
 interface DashboardShellProps {
   title: string;
@@ -337,13 +346,26 @@ export function DashboardShell({
             isCollapsed ? 'justify-center flex-col gap-2 py-1' : 'justify-between gap-2.5 px-2.5 py-2'
           } rounded-xl bg-white/[0.04] border border-white/[0.08]`}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1B5A48] to-[#0E352A] border border-[#C5A059]/45 text-[#E5C98B] text-xs font-bold flex items-center justify-center flex-shrink-0">
-              {initials || 'TV'}
-            </div>
+          <Link
+            href="/dashboard/profile"
+            onClick={() => setDrawerOpen(false)}
+            title="View & Edit My Profile"
+            className="flex items-center gap-2.5 min-w-0 group"
+          >
+            {staffProfile.avatarUrl ? (
+              <img
+                src={staffProfile.avatarUrl}
+                alt={staffProfile.fullName}
+                className="w-9 h-9 rounded-full object-cover border border-[#C5A059]/60 flex-shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1B5A48] to-[#0E352A] border border-[#C5A059]/45 text-[#E5C98B] text-xs font-bold flex items-center justify-center flex-shrink-0">
+                {initials || 'TV'}
+              </div>
+            )}
             {!isCollapsed && (
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-white truncate">
+                <div className="text-xs font-semibold text-white truncate group-hover:text-[#E5C98B] transition-colors">
                   {staffProfile.fullName}
                 </div>
                 <div className="text-[10px] text-[#C5A059] font-medium truncate">
@@ -351,7 +373,7 @@ export function DashboardShell({
                 </div>
               </div>
             )}
-          </div>
+          </Link>
 
           <div className={`flex items-center ${isCollapsed ? 'flex-col gap-1' : 'gap-1'}`}>
             <Link
@@ -438,6 +460,26 @@ export function DashboardShell({
                 ? `${staffProfile.branch.name} (${staffProfile.branch.state})`
                 : 'Global HQ Clearance'}
             </span>
+            <Link
+              href="/dashboard/profile"
+              title="My Profile"
+              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border border-[#E6E3DA] dark:border-[#1E354B] bg-[#FAF9F6] dark:bg-[#0E2133] hover:border-[#1B5A48] transition"
+            >
+              {staffProfile.avatarUrl ? (
+                <img
+                  src={staffProfile.avatarUrl}
+                  alt={staffProfile.fullName}
+                  className="w-7 h-7 rounded-full object-cover border border-[#C5A059]/50"
+                />
+              ) : (
+                <span className="w-7 h-7 rounded-full bg-[#0D3127] text-[#E5C98B] text-[10px] font-bold flex items-center justify-center">
+                  {initials || 'TV'}
+                </span>
+              )}
+              <span className="hidden md:inline text-xs font-semibold text-ink-primary max-w-[110px] truncate">
+                {staffProfile.fullName.split(' ')[0]}
+              </span>
+            </Link>
             <button
               type="button"
               onClick={toggleTheme}

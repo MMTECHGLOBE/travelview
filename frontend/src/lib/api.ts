@@ -1,6 +1,7 @@
 import {
   ApiResponse,
   Branch,
+  ChangePasswordInput,
   CreateBranchInput,
   CreateBookingInput,
   CreateRoomCategoryInput,
@@ -11,6 +12,7 @@ import {
   StaffProfile,
   StaffRole,
   UpdateBranchInput,
+  UpdateOwnProfileInput,
   UpdateSiteSettingsInput,
   UploadBrandAssetInput,
   WalkInBookingInput,
@@ -165,6 +167,22 @@ export function acceptStaffInvite(
 
 export function fetchMe(token?: string): Promise<MeResponse> {
   return apiRequest<MeResponse>('/api/me', { token, requireAuth: true });
+}
+
+export function updateOwnProfile(input: UpdateOwnProfileInput): Promise<MeResponse> {
+  return apiRequest<MeResponse>('/api/me/profile', {
+    method: 'PATCH',
+    body: input,
+    requireAuth: true,
+  });
+}
+
+export function changeOwnPassword(input: ChangePasswordInput): Promise<{ updated: boolean }> {
+  return apiRequest<{ updated: boolean }>('/api/me/change-password', {
+    method: 'POST',
+    body: input,
+    requireAuth: true,
+  });
 }
 
 export function fetchStaffList(branchId?: string): Promise<StaffProfile[]> {
