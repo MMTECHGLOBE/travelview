@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BellRing, CheckCircle2, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { BellRing, CheckCircle2, Clock, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -53,24 +53,24 @@ export default function HousekeepingDashboardPage() {
       subtitle="Real-Time Dirty Room Alerts • One-Tap Turnover to Available"
       allowedRoles={['housekeeping', 'branch_manager', 'super_admin']}
     >
-      {/* Live Alert Header */}
-      <div className="bg-surface-card rounded-2xl border border-surface-border p-4 sm:p-5 flex items-center justify-between gap-3 shadow-sm">
-        <div className="flex items-center gap-3">
+      {/* Live Alert Status Banner */}
+      <div className="bg-surface-card rounded-2xl border border-surface-border p-5 sm:p-6 flex items-center justify-between gap-4 shadow-luxury">
+        <div className="flex items-center gap-4">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
               (data?.pendingCount ?? 0) > 0
-                ? 'bg-brand-gold-subtle text-brand-gold border border-brand-gold/40 animate-pulse'
-                : 'bg-brand-action-subtle text-brand-action border border-brand-action/30'
+                ? 'bg-[#FBF6EA] text-[#B8924A] border border-[#E6D1A3] animate-pulse'
+                : 'bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] border border-[#CBE2D9] dark:border-[#1E4D3E]'
             }`}
           >
             <BellRing className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-sm font-bold text-ink-primary">
+            <div className="font-serif text-lg font-semibold text-ink-primary">
               {data?.pendingCount ?? 0} Dirty Room{(data?.pendingCount ?? 0) === 1 ? '' : 's'} Pending
             </div>
-            <div className="text-xs text-ink-muted">
-              Auto-refreshes every 15 seconds when Front Desk checks out a guest
+            <div className="text-xs text-ink-muted mt-0.5">
+              Synchronizes automatically every 15 seconds whenever Front Desk completes check-out
             </div>
           </div>
         </div>
@@ -78,52 +78,62 @@ export default function HousekeepingDashboardPage() {
         <button
           type="button"
           onClick={loadQueue}
-          className="p-2.5 rounded-xl border border-surface-border text-brand-action hover:bg-brand-action-subtle hover:border-brand-action transition"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-surface-border bg-surface-canvas text-xs font-semibold text-[#144537] dark:text-[#8DD3BC] hover:border-[#1B5A48] transition"
           title="Refresh Queue"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Refresh</span>
         </button>
       </div>
 
       {feedback && (
-        <div className="p-3.5 rounded-xl bg-brand-action-subtle border border-brand-action/35 text-ink-primary text-xs font-medium">
+        <div className="p-4 rounded-2xl bg-[#E9F3EF] border border-[#CBE2D9] text-[#134738] dark:bg-[#113036] dark:border-[#1E4D3E] dark:text-[#A4D4C3] text-xs font-medium">
           {feedback}
         </div>
       )}
 
       {loading ? (
-        <div className="py-12 flex items-center justify-center gap-2 text-xs text-ink-muted">
-          <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Loading cleaning queue...
+        <div className="py-16 flex items-center justify-center gap-2 text-xs text-ink-muted">
+          <Loader2 className="w-5 h-5 animate-spin text-[#1B5A48]" /> Loading cleaning queue...
         </div>
       ) : (data?.queue ?? []).length === 0 ? (
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-10 text-center space-y-2 shadow-sm">
-          <Sparkles className="w-8 h-8 text-brand-action mx-auto" />
-          <div className="font-bold text-sm text-ink-primary">All Rooms Sparkling Clean!</div>
-          <p className="text-xs text-ink-muted">
-            New turnover alerts will appear here immediately after guest check-out.
+        <div className="bg-surface-card rounded-2xl border border-surface-border p-12 text-center space-y-3 shadow-luxury">
+          <div className="w-12 h-12 rounded-2xl bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] flex items-center justify-center mx-auto">
+            <Sparkles className="w-6 h-6" />
+          </div>
+          <div className="font-serif text-xl font-semibold text-ink-primary">
+            All Suites Sparkling Clean
+          </div>
+          <p className="text-xs text-ink-muted max-w-md mx-auto">
+            Every suite is inspection-ready. New turnover alerts will appear here immediately after
+            guest check-out.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {data?.queue.map((item) => (
             <div
               key={item.id}
-              className="bg-surface-card rounded-2xl border-2 border-brand-gold/60 p-5 flex flex-col justify-between gap-4 shadow-sm"
+              className="bg-surface-card rounded-2xl border border-[#E5CFA0] dark:border-[#4B3C1F] p-6 flex flex-col justify-between gap-5 shadow-luxury"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-brand-gold-subtle text-brand-gold border border-brand-gold/30 text-[10px] font-bold uppercase">
-                    DIRTY ALERT
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FBF6EA] dark:bg-[#231D14] text-[#9A7228] dark:text-[#E5C98B] border border-[#E5CFA0] dark:border-[#4B3C1F] text-[10px] font-bold uppercase tracking-wider">
+                    Turnover Required
                   </span>
-                  <h2 className="text-xl font-bold text-ink-primary mt-1.5">
+                  <h2 className="font-serif text-2xl font-semibold text-ink-primary mt-2">
                     Room {item.room.roomNumber}
                   </h2>
-                  <p className="text-xs text-ink-muted">
-                    {item.room.floor} • {item.room.category.name}
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    {item.room.floor} · {item.room.category.name}
                   </p>
                 </div>
-                <span className="text-[11px] text-ink-muted">
-                  {new Date(item.triggeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                <span className="inline-flex items-center gap-1 text-[11px] text-ink-muted">
+                  <Clock className="w-3 h-3 text-[#B8924A]" />
+                  {new Date(item.triggeredAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </span>
               </div>
 
@@ -131,14 +141,14 @@ export default function HousekeepingDashboardPage() {
                 type="button"
                 disabled={cleaningId === item.id}
                 onClick={() => handleMarkCleaned(item.id, item.room.roomNumber)}
-                className="w-full min-h-[52px] rounded-xl bg-brand-action text-ink-inverse font-bold text-sm hover:bg-brand-action-hover disabled:opacity-50 transition flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] rounded-xl bg-[#0D3127] text-white font-semibold text-xs uppercase tracking-wider hover:bg-[#144537] disabled:opacity-50 transition flex items-center justify-center gap-2 shadow-sm"
               >
                 {cleaningId === item.id ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <CheckCircle2 className="w-5 h-5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#E5C98B]" />
                 )}
-                <span>Mark as Cleaned</span>
+                <span>Mark Suite as Cleaned</span>
               </button>
             </div>
           ))}
@@ -147,16 +157,27 @@ export default function HousekeepingDashboardPage() {
 
       {/* Recently Cleaned Log */}
       {(data?.recentCleaned ?? []).length > 0 && (
-        <section className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-sm text-ink-primary">Recently Cleaned Rooms</h3>
+        <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
+          <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
+            <h3 className="font-serif text-base font-semibold text-ink-primary">
+              Recently Completed Turnovers
+            </h3>
+            <span className="text-xs text-ink-muted">
+              {data?.recentCleaned.length ?? 0} recent
+            </span>
+          </div>
           <div className="divide-y divide-surface-border text-xs">
             {data?.recentCleaned.map((c) => (
-              <div key={c.id} className="py-2 flex items-center justify-between">
+              <div
+                key={c.id}
+                className="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-surface-canvas/60 transition"
+              >
                 <span className="text-ink-primary">
-                  <strong>Room {c.room.roomNumber}</strong> ({c.room.floor}) — Cleaned by{' '}
-                  {c.cleanedStaff?.fullName || 'Housekeeping'}
+                  <strong>Room {c.room.roomNumber}</strong>{' '}
+                  <span className="text-ink-muted">({c.room.floor})</span> &mdash; Verified by{' '}
+                  <span className="font-medium">{c.cleanedStaff?.fullName || 'Housekeeping'}</span>
                 </span>
-                <span className="text-ink-muted">
+                <span className="text-[11px] text-ink-muted whitespace-nowrap">
                   {c.cleanedAt ? new Date(c.cleanedAt).toLocaleString() : '—'}
                 </span>
               </div>

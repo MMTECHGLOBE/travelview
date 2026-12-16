@@ -232,12 +232,14 @@ export default function FrontDeskDashboardPage() {
       allowedRoles={['front_desk', 'branch_manager', 'super_admin']}
     >
       {isSuperAdmin && branches.length > 0 && (
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-3.5 flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-ink-primary">Active Branch:</span>
+        <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-3.5 shadow-luxury flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            Active Property Desk
+          </span>
           <select
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-surface-border text-xs font-semibold bg-surface-card text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
+            className="px-3.5 py-2 rounded-xl border border-surface-border text-xs font-semibold bg-surface-canvas text-ink-primary focus:outline-none focus:border-[#1B5A48]"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
@@ -248,34 +250,42 @@ export default function FrontDeskDashboardPage() {
 
       {/* Color-Coded Room Status Legend & Live Counts */}
       {!loading && allBranchRooms.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-brand-action-subtle/70 border border-brand-action/30 rounded-2xl p-3.5 flex items-center justify-between">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="bg-surface-card border border-[#CBE2D9] dark:border-[#1E4D3E] rounded-2xl p-4 shadow-luxury flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-brand-action">Clean &amp; Ready</div>
-              <div className="font-serif text-2xl font-bold text-ink-primary mt-0.5">{statusCounts.AVAILABLE}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#134738] dark:text-[#8DD3BC]">Clean &amp; Ready</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.AVAILABLE}</div>
             </div>
-            <Sparkles className="w-5 h-5 text-brand-action" />
+            <div className="w-10 h-10 rounded-xl bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
           </div>
-          <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div className="bg-surface-card border border-[#E7D6B1] dark:border-[#4B3C1F] rounded-2xl p-4 shadow-luxury flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700">Guest Inside</div>
-              <div className="font-serif text-2xl font-bold text-sky-950 mt-0.5">{statusCounts.OCCUPIED}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A7228] dark:text-[#E5C98B]">Guest Inside</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.OCCUPIED}</div>
             </div>
-            <BedDouble className="w-5 h-5 text-sky-700" />
+            <div className="w-10 h-10 rounded-xl bg-[#FBF6EA] dark:bg-[#231D14] text-[#B8924A] flex items-center justify-center">
+              <BedDouble className="w-4 h-4" />
+            </div>
           </div>
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div className="bg-surface-card border border-amber-200 dark:border-amber-800/50 rounded-2xl p-4 shadow-luxury flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Needs Cleaning</div>
-              <div className="font-serif text-2xl font-bold text-amber-950 mt-0.5">{statusCounts.DIRTY}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300">Needs Cleaning</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.DIRTY}</div>
             </div>
-            <Lock className="w-5 h-5 text-amber-700" />
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+              <Lock className="w-4 h-4" />
+            </div>
           </div>
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div className="bg-surface-card border border-red-200 dark:border-red-900/50 rounded-2xl p-4 shadow-luxury flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-red-700">Maintenance</div>
-              <div className="font-serif text-2xl font-bold text-red-950 mt-0.5">{statusCounts.MAINTENANCE}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-red-700 dark:text-red-300">Maintenance</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.MAINTENANCE}</div>
             </div>
-            <Wrench className="w-5 h-5 text-red-700" />
+            <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 flex items-center justify-center">
+              <Wrench className="w-4 h-4" />
+            </div>
           </div>
         </div>
       )}
@@ -293,7 +303,7 @@ export default function FrontDeskDashboardPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="bg-surface-card rounded-2xl border border-surface-border p-2 shadow-luxury inline-flex flex-wrap gap-1.5">
         {[
           { id: 'checkin' as const, label: `Online Check-In (${data?.pendingArrivals.length ?? 0})`, icon: DoorOpen },
           { id: 'board' as const, label: `Live Room Board (${allBranchRooms.length})`, icon: LayoutGrid },
@@ -306,13 +316,13 @@ export default function FrontDeskDashboardPage() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition ${
                 tab === t.id
-                  ? 'bg-brand-action text-ink-inverse shadow-sm'
-                  : 'bg-surface-card border border-surface-border text-ink-muted hover:border-brand-action hover:text-ink-primary'
+                  ? 'bg-[#0D3127] text-white shadow-sm'
+                  : 'text-ink-muted hover:bg-surface-canvas hover:text-ink-primary'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-4 h-4 ${tab === t.id ? 'text-[#E5C98B]' : ''}`} />
               <span>{t.label}</span>
             </button>
           );

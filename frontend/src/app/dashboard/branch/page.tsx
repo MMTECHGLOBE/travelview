@@ -335,12 +335,14 @@ function BranchManagerContent() {
       allowedRoles={['branch_manager', 'super_admin']}
     >
       {isSuperAdmin && branches.length > 0 && (
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-4 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-bold text-ink-primary">Super Admin Branch Switcher:</span>
+        <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-3.5 shadow-luxury flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            Super Admin Property Switcher
+          </span>
           <select
             value={selectedBranchId}
             onChange={(e) => setSelectedBranchId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-surface-border text-xs font-semibold bg-surface-card text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
+            className="px-3.5 py-2 rounded-xl border border-surface-border text-xs font-semibold bg-surface-canvas text-ink-primary focus:outline-none focus:border-[#1B5A48]"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>{b.name} ({b.state})</option>
@@ -363,7 +365,7 @@ function BranchManagerContent() {
 
       {/* Branch Property Cover Photo (Homepage & Branch Hero) */}
       {activeBranch && (
-        <section className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-4">
+        <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex flex-col sm:flex-row items-start sm:items-center gap-5">
           <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden border border-surface-border bg-surface-canvas flex-shrink-0">
             <img
               src={branchHeroDraft || '/hero-main.jpg'}
@@ -420,7 +422,7 @@ function BranchManagerContent() {
       )}
 
       {/* Inventory KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
           { label: 'Total Rooms', val: allRooms.length },
           { label: 'Available (Clean)', val: allRooms.filter((r) => r.status === 'AVAILABLE').length },
@@ -428,9 +430,9 @@ function BranchManagerContent() {
           { label: 'Dirty (Housekeeping)', val: allRooms.filter((r) => r.status === 'DIRTY').length },
           { label: 'Maintenance', val: allRooms.filter((r) => r.status === 'MAINTENANCE').length },
         ].map((k) => (
-          <div key={k.label} className="bg-surface-card rounded-2xl border border-surface-border p-4 shadow-sm">
-            <div className="text-[11px] text-ink-muted font-semibold">{k.label}</div>
-            <div className="text-2xl font-bold text-ink-primary mt-1">{k.val}</div>
+          <div key={k.label} className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury">
+            <div className="text-[10px] uppercase tracking-[0.14em] text-ink-muted font-semibold">{k.label}</div>
+            <div className="font-serif text-2xl font-semibold text-ink-primary mt-1.5 tabular-nums">{k.val}</div>
           </div>
         ))}
       </div>

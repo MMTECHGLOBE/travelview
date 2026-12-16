@@ -551,16 +551,16 @@ export default function WebsiteBrandCmsPage() {
       subtitle="Change Logo, Website Name, Homepage Texts, Contact Numbers & Locations Live"
       allowedRoles={['super_admin']}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-luxury flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ink-muted">
-          Changes saved here update the public website, navbar, footer, login page, and dashboards immediately.
+          Changes published here update the public website, Showroom, Stay Above Ordinary, Business &amp; Events, navbar, and footer immediately.
         </p>
         <Link
           href="/"
           target="_blank"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-card border border-surface-border text-xs font-bold text-brand-action hover:border-brand-action hover:bg-brand-action-subtle transition"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
         >
-          <ExternalLink className="w-3.5 h-3.5" /> Preview Live Website
+          <ExternalLink className="w-3.5 h-3.5 text-[#E5C98B]" /> Preview Live Website
         </Link>
       </div>
 

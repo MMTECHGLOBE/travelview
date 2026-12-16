@@ -29,6 +29,13 @@
   --tv-ink-primary: 9 30 50;       /* #091E32 */
   --tv-ink-muted: 82 92 104;       /* #525C68 */
   --tv-ink-inverse: 255 255 255;   /* #FFFFFF */
+
+  /* Five-Star Hospitality Forest-Green & Champagne Gold Accents */
+  --tv-forest-950: 8 33 26;        /* #08211A */
+  --tv-forest-900: 13 49 39;       /* #0D3127 */
+  --tv-forest-800: 20 69 55;       /* #144537 */
+  --tv-forest-700: 27 90 72;       /* #1B5A48 */
+  --tv-champagne: 197 160 89;      /* #C5A059 */
 }
 
 /* Dark Mode — Deep Ocean Slate Canvas, Elevated Slate Cards & Soft Teal Buttons */
@@ -58,6 +65,12 @@
   --tv-ink-primary: 250 248 245;   /* #FAF8F5 */
   --tv-ink-muted: 158 176 194;     /* #9EB0C2 */
   --tv-ink-inverse: 255 255 255;   /* #FFFFFF */
+
+  --tv-forest-950: 5 22 17;
+  --tv-forest-900: 9 34 27;
+  --tv-forest-800: 15 52 41;
+  --tv-forest-700: 25 84 67;
+  --tv-champagne: 208 171 100;
 }
 
 @layer base {
