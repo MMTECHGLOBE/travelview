@@ -31,7 +31,7 @@ export async function getStaffProfileMeta(staffId: string): Promise<StaffProfile
 export async function saveStaffProfileMeta(
   staffId: string,
   patch: Partial<StaffProfileMeta>,
-  updatedBy: string
+  _updatedBy?: string | null
 ): Promise<StaffProfileMeta> {
   const existing = await getStaffProfileMeta(staffId);
   const next: StaffProfileMeta = {
@@ -44,12 +44,12 @@ export async function saveStaffProfileMeta(
     where: { key: `${META_PREFIX}${staffId}` },
     update: {
       value: next as unknown as object,
-      updatedBy,
+      updatedBy: null,
     },
     create: {
       key: `${META_PREFIX}${staffId}`,
       value: next as unknown as object,
-      updatedBy,
+      updatedBy: null,
     },
   });
 

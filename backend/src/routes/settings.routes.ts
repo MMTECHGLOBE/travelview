@@ -128,12 +128,12 @@ settingsRouter.put(
         where: { key: WEBSITE_CMS_KEY },
         update: {
           value: merged as unknown as object,
-          updatedBy: req.staff?.id ?? null,
+          updatedBy: null,
         },
         create: {
           key: WEBSITE_CMS_KEY,
           value: merged as unknown as object,
-          updatedBy: req.staff?.id ?? null,
+          updatedBy: null,
         },
       });
 

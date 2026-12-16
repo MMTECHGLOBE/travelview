@@ -263,12 +263,12 @@ opsRouter.patch(
               where: { key: WEBSITE_CMS_KEY },
               update: {
                 value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
-                updatedBy: req.staff?.id ?? null,
+                updatedBy: null,
               },
               create: {
                 key: WEBSITE_CMS_KEY,
                 value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
-                updatedBy: req.staff?.id ?? null,
+                updatedBy: null,
               },
             });
           }
