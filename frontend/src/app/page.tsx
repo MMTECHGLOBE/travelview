@@ -32,7 +32,7 @@ const FALLBACK_BRANCH_OPTIONS = [
 
 export default function HomePage() {
   const router = useRouter();
-  const { settings } = useSiteSettings();
+  const { settings, hydrated } = useSiteSettings();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -151,8 +151,14 @@ export default function HomePage() {
       {/* 1. Full-Bleed Editorial Hero + Clean Reservation Bar */}
       <section className="relative min-h-[520px] sm:min-h-[580px] flex flex-col justify-between bg-[#091E32] text-white overflow-visible">
         <div
-          className="absolute inset-0 bg-cover bg-center transition-all duration-700"
-          style={{ backgroundImage: `url('${settings.heroImageUrl || '/hero-main.jpg'}')` }}
+          className={`absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${
+            hydrated ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={
+            hydrated
+              ? { backgroundImage: `url('${settings.heroImageUrl || '/hero-main.jpg'}')` }
+              : undefined
+          }
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/75" />
 
@@ -357,11 +363,15 @@ export default function HomePage() {
 
             <div className="md:col-span-7 space-y-3">
               <div className="relative h-64 sm:h-80 overflow-hidden bg-slate-100">
-                <img
-                  src={activeFeatureSlide?.src || '/hero-main.jpg'}
-                  alt={activeFeatureSlide?.caption || stayFeature.heading}
-                  className="w-full h-full object-cover transition duration-500"
-                />
+                {hydrated ? (
+                  <img
+                    src={activeFeatureSlide?.src || '/hero-main.jpg'}
+                    alt={activeFeatureSlide?.caption || stayFeature.heading}
+                    className="w-full h-full object-cover transition duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-slate-200 animate-pulse" />
+                )}
                 {activeFeatureSlide?.caption && (
                   <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 py-3 text-white text-xs font-light">
                     {activeFeatureSlide.caption}
