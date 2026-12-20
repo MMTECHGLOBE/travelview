@@ -2,75 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Light Mode — Warm Linen / Ivory, Crisp White, Deep Midnight Navy & Refined Slate-Teal */
+/* Light Mode — Crisp Neutral Foundation with Single Restrained Forest-Green Accent */
 :root {
-  --color-bg-canvas: #FAF8F5;
+  --color-bg-canvas: #F8F9FA;
   --color-bg-surface: #FFFFFF;
-  --color-primary: #091E32;
-  --color-primary-hover: #0E2D4A;
-  --color-action: #166970;
-  --color-action-hover: #11545A;
-  --color-border: #E6E2DA;
-  --color-text-primary: #091E32;
-  --color-text-muted: #525C68;
+  --color-primary: #111827;
+  --color-primary-hover: #1F2937;
+  --color-action: #14533C;
+  --color-action-hover: #0F402E;
+  --color-border: #E5E7EB;
+  --color-text-primary: #111827;
+  --color-text-muted: #525866;
   --color-text-inverse: #FFFFFF;
 
-  --tv-canvas: 250 248 245;        /* #FAF8F5 Warm Linen / Ivory */
-  --tv-card: 255 255 255;          /* #FFFFFF Pure Crisp White */
-  --tv-border: 230 226 218;        /* #E6E2DA Warm Sand Gray */
-  --tv-navy: 9 30 50;              /* #091E32 Deep Midnight Navy */
-  --tv-navy-hover: 14 45 74;       /* #0E2D4A */
-  --tv-action: 22 105 112;         /* #166970 Refined Slate-Teal */
-  --tv-action-hover: 17 84 90;     /* #11545A */
-  --tv-action-subtle: 234 243 243; /* #EAF3F3 */
-  --tv-gold: 166 124 55;           /* #A67C37 Warm Muted Gold */
-  --tv-gold-hover: 140 102 43;     /* #8C662B */
-  --tv-gold-subtle: 245 239 228;   /* #F5EFE4 */
-  --tv-ink-primary: 9 30 50;       /* #091E32 */
-  --tv-ink-muted: 82 92 104;       /* #525C68 */
+  --tv-canvas: 248 249 250;        /* #F8F9FA Crisp Off-White */
+  --tv-card: 255 255 255;          /* #FFFFFF Pure Solid White */
+  --tv-border: 229 231 235;        /* #E5E7EB 1px Hairline Border */
+  --tv-navy: 17 24 39;             /* #111827 Deep Charcoal */
+  --tv-navy-hover: 31 41 55;       /* #1F2937 */
+  --tv-action: 20 83 60;           /* #14533C Single Primary Brand Accent */
+  --tv-action-hover: 15 64 46;     /* #0F402E */
+  --tv-action-subtle: 236 244 240; /* #ECF4F0 Subtle Accent Tint */
+  --tv-gold: 161 98 7;             /* #A16207 Operational Amber */
+  --tv-gold-hover: 133 77 14;      /* #854D0E */
+  --tv-gold-subtle: 254 249 195;   /* #FEF9C3 Soft Amber Tint */
+  --tv-ink-primary: 17 24 39;      /* #111827 */
+  --tv-ink-muted: 82 88 102;       /* #525866 */
   --tv-ink-inverse: 255 255 255;   /* #FFFFFF */
-
-  /* Five-Star Hospitality Forest-Green & Champagne Gold Accents */
-  --tv-forest-950: 8 33 26;        /* #08211A */
-  --tv-forest-900: 13 49 39;       /* #0D3127 */
-  --tv-forest-800: 20 69 55;       /* #144537 */
-  --tv-forest-700: 27 90 72;       /* #1B5A48 */
-  --tv-champagne: 197 160 89;      /* #C5A059 */
 }
 
-/* Dark Mode — Deep Ocean Slate Canvas, Elevated Slate Cards & Soft Teal Buttons */
+/* Dark Mode — Disciplined Charcoal Surface Layers with 1px Borders */
 .dark {
-  --color-bg-canvas: #07131E;
-  --color-bg-surface: #0E2133;
-  --color-primary: #091E32;
-  --color-primary-hover: #122C45;
-  --color-action: #2A9D8F;
-  --color-action-hover: #23877B;
-  --color-border: #1E354B;
-  --color-text-primary: #FAF8F5;
-  --color-text-muted: #9EB0C2;
+  --color-bg-canvas: #0E1014;
+  --color-bg-surface: #15181E;
+  --color-primary: #F3F4F6;
+  --color-primary-hover: #E5E7EB;
+  --color-action: #1F7A59;
+  --color-action-hover: #268F69;
+  --color-border: #262B34;
+  --color-text-primary: #F3F4F6;
+  --color-text-muted: #9CA3AF;
   --color-text-inverse: #FFFFFF;
 
-  --tv-canvas: 7 19 30;            /* #07131E Deep Ocean Slate */
-  --tv-card: 14 33 51;             /* #0E2133 Elevated Cards */
-  --tv-border: 30 53 75;           /* #1E354B */
-  --tv-navy: 9 25 40;              /* #091928 Deep Chrome */
-  --tv-navy-hover: 18 44 69;       /* #122C45 */
-  --tv-action: 42 157 143;         /* #2A9D8F Soft Teal */
-  --tv-action-hover: 35 135 123;   /* #23877B */
-  --tv-action-subtle: 17 48 54;    /* #113036 */
-  --tv-gold: 201 161 90;           /* #C9A15A Soft Warm Gold */
-  --tv-gold-hover: 216 179 111;    /* #D8B36F */
-  --tv-gold-subtle: 35 29 20;      /* #231D14 */
-  --tv-ink-primary: 250 248 245;   /* #FAF8F5 */
-  --tv-ink-muted: 158 176 194;     /* #9EB0C2 */
+  --tv-canvas: 14 16 20;           /* #0E1014 Deep Charcoal Canvas */
+  --tv-card: 21 24 30;             /* #15181E Solid Elevated Card */
+  --tv-border: 38 43 52;           /* #262B34 1px Hairline Border */
+  --tv-navy: 17 20 26;             /* #11141A */
+  --tv-navy-hover: 28 33 42;       /* #1C212A */
+  --tv-action: 31 122 89;          /* #1F7A59 Primary Accent */
+  --tv-action-hover: 38 143 105;   /* #268F69 */
+  --tv-action-subtle: 20 42 35;    /* #142A23 */
+  --tv-gold: 217 167 74;           /* #D9A74A Operational Amber */
+  --tv-gold-hover: 230 184 96;     /* #E6B860 */
+  --tv-gold-subtle: 43 35 18;      /* #2B2312 */
+  --tv-ink-primary: 243 244 246;   /* #F3F4F6 */
+  --tv-ink-muted: 156 163 175;     /* #9CA3AF */
   --tv-ink-inverse: 255 255 255;   /* #FFFFFF */
-
-  --tv-forest-950: 5 22 17;
-  --tv-forest-900: 9 34 27;
-  --tv-forest-800: 15 52 41;
-  --tv-forest-700: 25 84 67;
-  --tv-champagne: 208 171 100;
 }
 
 @layer base {
@@ -83,7 +70,7 @@
   body {
     background-color: var(--color-bg-canvas);
     color: var(--color-text-primary);
-    @apply antialiased transition-colors duration-200;
+    @apply antialiased transition-colors duration-150 ease-out;
   }
 
   ::selection {
@@ -92,61 +79,18 @@
   }
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes dropdownReveal {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @keyframes shakeAttention {
   0%, 100% {
     transform: translateX(0);
   }
   20%, 60% {
-    transform: translateX(-6px);
+    transform: translateX(-5px);
   }
   40%, 80% {
-    transform: translateX(6px);
+    transform: translateX(5px);
   }
-}
-
-@keyframes actionPulseBorder {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgb(var(--tv-action) / 0.35);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgb(var(--tv-action) / 0);
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-dropdown-reveal {
-  animation: dropdownReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-shake-attention {
-  animation: shakeAttention 0.42s ease-in-out;
-}
-
-.animate-action-pulse {
-  animation: actionPulseBorder 2.2s infinite ease-in-out;
+  animation: shakeAttention 0.36s ease-in-out;
 }

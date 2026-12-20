@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   DepartmentKey,
@@ -11,24 +11,9 @@ import {
   StaffProfile,
   StaffRole,
 } from '@citystar/shared';
-import {
-  BedDouble,
-  Building2,
-  Calendar,
-  ExternalLink,
-  Loader2,
-  PlusCircle,
-  ShieldAlert,
-  TrendingUp,
-  UserCheck,
-  UserCog,
-  UserPlus,
-  UserX,
-  Wallet,
-} from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
-import { useSiteSettings } from '@/context/SiteSettingsContext';
 import {
   CorporateOverviewResponse,
   createBranch,
@@ -43,36 +28,22 @@ import { formatNaira } from '@/lib/utils';
 const CORPORATE_INVITABLE_ROLES: StaffRole[] = [...STAFF_ROLES];
 
 const DEPARTMENT_LABELS: Record<DepartmentKey, string> = {
-  admin: 'Branch Manager (Admin)',
+  admin: 'Branch Manager',
   front_desk: 'Front Desk',
-  procurement: 'Procurement (Store)',
+  procurement: 'Procurement',
   kitchen: 'Kitchen',
   food_and_beverage: 'Food & Beverages',
-  housekeeping: 'Housekeeping (Laundry)',
+  housekeeping: 'Housekeeping',
   maintenance: 'Maintenance',
-  accounts: 'Accounts / Finance',
+  accounts: 'Accounts',
 };
 
 const INPUT_CLASS =
-  'px-3.5 py-2.5 rounded-xl border border-[#E5E1D8] dark:border-[#1E354B] bg-[#FAF9F6] dark:bg-[#0B1B29] text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-[#1B5A48] focus:ring-2 focus:ring-[#1B5A48]/20 transition';
+  'w-full h-9 px-3 rounded-md border border-surface-border bg-surface-card text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-1 focus:ring-brand-action transition-colors duration-150 ease-out';
+
+const LABEL_CLASS = 'block text-xs font-medium text-ink-primary';
 
 type DatePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function getFormattedToday(): string {
-  return new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-}
 
 function isoDateOffset(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -80,7 +51,6 @@ function isoDateOffset(days: number): string {
 
 export default function CorporateDashboardPage() {
   const { staffProfile } = useAuth();
-  const { settings } = useSiteSettings();
   const isSuperAdmin = staffProfile?.role === 'super_admin';
 
   const [overview, setOverview] = useState<CorporateOverviewResponse | null>(null);
@@ -91,7 +61,7 @@ export default function CorporateDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Branch Builder Wizard
+  // Create a Branch
   const [branchName, setBranchName] = useState('');
   const [branchSlug, setBranchSlug] = useState('');
   const [branchState, setBranchState] = useState('');
@@ -107,7 +77,7 @@ export default function CorporateDashboardPage() {
   ]);
   const [creatingBranch, setCreatingBranch] = useState(false);
 
-  // Staff Invite form
+  // Employ a Staff
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteRole, setInviteRole] = useState<StaffRole>('branch_manager');
@@ -196,7 +166,7 @@ export default function CorporateDashboardPage() {
       });
       setFeedback({
         type: 'ok',
-        text: `Branch "${created.name}" created dynamically at /branches/${created.slug}.`,
+        text: `Branch "${created.name}" created at /branches/${created.slug}.`,
       });
       setBranchName('');
       setBranchSlug('');
@@ -231,8 +201,8 @@ export default function CorporateDashboardPage() {
       setFeedback({
         type: 'ok',
         text: result.invitationSent
-          ? `Invitation email sent to ${result.staffProfile.email}.`
-          : `Staff access provisioned for ${result.staffProfile.email}. Share this invite link: ${result.inviteUrl || ''}`,
+          ? `Invitation sent to ${result.staffProfile.email}.`
+          : `Staff account created for ${result.staffProfile.email}. Invite link: ${result.inviteUrl || ''}`,
       });
       setInviteEmail('');
       setInviteName('');
@@ -240,7 +210,7 @@ export default function CorporateDashboardPage() {
     } catch (err) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to invite staff.',
+        text: err instanceof Error ? err.message : 'Failed to employ staff member.',
       });
     } finally {
       setInviting(false);
@@ -294,52 +264,46 @@ export default function CorporateDashboardPage() {
   };
 
   const maxRevenue = Math.max(1, ...(overview?.branches.map((b) => b.revenue) ?? [1]));
-  const firstName = useMemo(
-    () => (staffProfile?.fullName?.trim() || 'Executive').split(' ')[0],
-    [staffProfile?.fullName]
-  );
 
   return (
     <DashboardShell
-      title="Corporate HQ Control Center"
-      subtitle="Abuja Headquarters • Multi-Branch Revenue, Branch Builder & Staff RBAC"
+      title="Corporate HQ"
+      subtitle="Revenue, occupancy, branches, and staff accounts"
       allowedRoles={['super_admin', 'corporate_viewer']}
     >
-      {/* Executive Welcome & Date Filter Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#08211A] via-[#0D3127] to-[#144537] text-white p-6 sm:p-8 shadow-luxury border border-[#1E5947]/60">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#C5A059]/12 blur-3xl"
-        />
-        <div className="relative flex flex-col xl:flex-row xl:items-end justify-between gap-6">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#C5A059]/35 text-[11px] font-medium tracking-wide text-[#E5C98B]">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live Operations · {overview?.summary.totalBranches ?? 0} Active Properties
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-white/75">
-                <Calendar className="w-3.5 h-3.5 text-[#C5A059]" />
-                {getFormattedToday()}
-              </span>
-            </div>
+      {!isSuperAdmin && (
+        <div className="p-3.5 rounded-md bg-surface-card border border-surface-border text-ink-muted text-xs">
+          Signed in with read-only access. Branch creation and staff edits are disabled.
+        </div>
+      )}
 
-            <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-white">
-              {getGreeting()}, {firstName}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#B8D2C8]">
-              {settings.websiteName} &mdash; Executive Portfolio Command &amp; Multi-Branch Oversight
-            </p>
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-md text-xs font-medium border ${
+            feedback.type === 'ok'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
+              : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* Reporting Period Controls + Key Figures */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm font-semibold tracking-tight text-ink-primary">
+            Overview
           </div>
 
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
-            <div className="inline-flex items-center p-1 rounded-xl bg-black/25 border border-white/10">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-md border border-surface-border bg-surface-card p-0.5">
               {(
                 [
-                  { id: 'all', label: 'All Time' },
+                  { id: 'all', label: 'All time' },
                   { id: 'today', label: 'Today' },
-                  { id: '7d', label: '7 Days' },
-                  { id: '30d', label: '30 Days' },
+                  { id: '7d', label: '7 days' },
+                  { id: '30d', label: '30 days' },
                   { id: 'custom', label: 'Custom' },
                 ] as Array<{ id: DatePreset; label: string }>
               ).map((tab) => (
@@ -347,10 +311,10 @@ export default function CorporateDashboardPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => applyPreset(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors duration-150 ease-out ${
                     datePreset === tab.id
-                      ? 'bg-white text-[#0B2B22] shadow-sm'
-                      : 'text-white/75 hover:text-white'
+                      ? 'bg-brand-action text-ink-inverse'
+                      : 'text-ink-muted hover:text-ink-primary'
                   }`}
                 >
                   {tab.label}
@@ -359,208 +323,128 @@ export default function CorporateDashboardPage() {
             </div>
 
             {datePreset === 'custom' && (
-              <div className="flex items-center gap-2 bg-black/20 px-3 py-1.5 rounded-xl border border-white/15 text-xs">
+              <div className="flex items-center gap-2 text-xs">
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-transparent text-white focus:outline-none [color-scheme:dark]"
+                  className="h-8 px-2.5 rounded-md border border-surface-border bg-surface-card text-ink-primary focus:outline-none focus:border-brand-action"
                 />
-                <span className="text-white/50">to</span>
+                <span className="text-ink-muted">to</span>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-transparent text-white focus:outline-none [color-scheme:dark]"
+                  className="h-8 px-2.5 rounded-md border border-surface-border bg-surface-card text-ink-primary focus:outline-none focus:border-brand-action"
                 />
               </div>
             )}
           </div>
         </div>
-      </section>
 
-      {!isSuperAdmin && (
-        <div className="p-4 rounded-2xl bg-[#FBF7EE] dark:bg-[#231D14] border border-[#E6D4AE] dark:border-[#4B3C1F] text-ink-primary text-xs flex items-center gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-[#B8924A] flex-shrink-0" />
-          <span>
-            Signed in as <strong>Corporate Viewer (Read-Only)</strong>. Branch Builder, Staff
-            Invites, and Branch Impersonation are hidden.
-          </span>
-        </div>
-      )}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-1">
+            <div className="text-xs text-ink-muted">Total verified revenue</div>
+            <div className="text-2xl font-semibold tracking-tight text-ink-primary tabular-nums">
+              {formatNaira(overview?.summary.totalRevenue ?? 0)}
+            </div>
+          </div>
 
-      {feedback && (
-        <div
-          className={`p-4 rounded-2xl text-xs font-medium border ${
-            feedback.type === 'ok'
-              ? 'bg-[#E9F3EF] border-[#CBE2D9] text-[#134738] dark:bg-[#113036] dark:border-[#1E4D3E] dark:text-[#A4D4C3]'
-              : 'bg-red-50 border-red-200 text-red-700'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
+          <div className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-1">
+            <div className="text-xs text-ink-muted">Active branches</div>
+            <div className="text-2xl font-semibold tracking-tight text-ink-primary tabular-nums">
+              {overview?.summary.totalBranches ?? 0}
+            </div>
+          </div>
 
-      {/* Global Executive KPIs */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury hover:shadow-luxury-hover hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Total Verified Revenue
-              </div>
-              <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
-                {formatNaira(overview?.summary.totalRevenue ?? 0)}
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[#EEF5F2] dark:bg-[#113036] border border-[#D4E6DF] dark:border-[#1E4D3E] text-[#134738] dark:text-[#8DD3BC] flex items-center justify-center flex-shrink-0">
-              <Wallet className="w-4 h-4" />
+          <div className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-1">
+            <div className="text-xs text-ink-muted">Occupied rooms</div>
+            <div className="text-2xl font-semibold tracking-tight text-ink-primary tabular-nums">
+              {overview?.summary.totalOccupied ?? 0}{' '}
+              <span className="text-sm font-normal text-ink-muted">
+                / {overview?.summary.totalRooms ?? 0}
+              </span>
             </div>
           </div>
-          <div className="text-[11px] text-ink-muted pt-2.5 border-t border-surface-border/60">
-            {startDate && endDate ? `${startDate} to ${endDate}` : 'Cumulative verified settlements'}
-          </div>
-        </div>
 
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury hover:shadow-luxury-hover hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Active Branches
-              </div>
-              <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
-                {overview?.summary.totalBranches ?? 0}
-              </div>
+          <div className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-1">
+            <div className="text-xs text-ink-muted">Average occupancy</div>
+            <div className="text-2xl font-semibold tracking-tight text-ink-primary tabular-nums">
+              {overview?.summary.avgOccupancy ?? 0}%
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[#FBF6EA] dark:bg-[#231D14] border border-[#EBDAB5] dark:border-[#4B3C1F] text-[#B8924A] flex items-center justify-center flex-shrink-0">
-              <Building2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-[11px] text-ink-muted pt-2.5 border-t border-surface-border/60">
-            Live multi-property network
-          </div>
-        </div>
-
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury hover:shadow-luxury-hover hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Occupied / Total Rooms
-              </div>
-              <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
-                {overview?.summary.totalOccupied ?? 0} / {overview?.summary.totalRooms ?? 0}
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[#EEF5F2] dark:bg-[#113036] border border-[#D4E6DF] dark:border-[#1E4D3E] text-[#134738] dark:text-[#8DD3BC] flex items-center justify-center flex-shrink-0">
-              <BedDouble className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-[11px] text-ink-muted pt-2.5 border-t border-surface-border/60">
-            Real-time suite inventory
-          </div>
-        </div>
-
-        <div className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury hover:shadow-luxury-hover hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Average Occupancy
-              </div>
-              <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
-                {overview?.summary.avgOccupancy ?? 0}%
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[#FBF6EA] dark:bg-[#231D14] border border-[#EBDAB5] dark:border-[#4B3C1F] text-[#B8924A] flex items-center justify-center flex-shrink-0">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-surface-border overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#134738] to-[#C5A059] transition-all duration-500"
-              style={{ width: `${Math.min(100, overview?.summary.avgOccupancy ?? 0)}%` }}
-            />
           </div>
         </div>
       </section>
 
-      {/* Branch Comparison & Super Admin Branch Switcher */}
-      <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-5">
-        <div className="flex items-center justify-between gap-3 border-b border-surface-border pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#0D3127] text-[#E5C98B] flex items-center justify-center">
-              <Building2 className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Branch Revenue &amp; Occupancy Comparison
-              </h2>
-              <p className="text-[11px] text-ink-muted">
-                Live financial and room-readiness performance per hotel property
-              </p>
-            </div>
+      {/* Branch Revenue and Occupancy */}
+      <section className="bg-surface-card rounded-lg border border-surface-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
+              Branch revenue and occupancy
+            </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Room availability and verified revenue by property
+            </p>
           </div>
         </div>
 
         {loading ? (
-          <div className="py-8 flex items-center justify-center gap-2 text-xs text-ink-muted">
-            <Loader2 className="w-4 h-4 animate-spin text-[#1B5A48]" /> Loading branch analytics...
+          <div className="p-8 flex items-center justify-center gap-2 text-xs text-ink-muted">
+            <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Loading branches...
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="divide-y divide-surface-border">
             {overview?.branches.map((b) => {
-              const barPct = Math.max(4, Math.round((b.revenue / maxRevenue) * 100));
+              const barPct = Math.max(2, Math.round((b.revenue / maxRevenue) * 100));
               return (
-                <div
-                  key={b.id}
-                  className="p-5 rounded-2xl border border-surface-border bg-surface-canvas/70 hover:border-[#1B5A48]/45 transition space-y-3.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <div className="font-serif text-base font-semibold text-ink-primary">
-                        {b.name}{' '}
-                        <span className="font-sans text-xs font-normal text-ink-muted">
-                          ({b.state})
-                        </span>
+                <div key={b.id} className="p-5 sm:p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-ink-primary">{b.name}</span>
+                        <span className="text-xs text-ink-muted">{b.state}</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="px-2 py-0.5 rounded-full bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] font-semibold">
-                          {b.availableRooms} Clean
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
+                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                          {b.availableRooms} available
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-[#F8F2E4] dark:bg-[#231D14] text-[#8E6A26] dark:text-[#E5C98B] font-semibold">
-                          {b.occupiedRooms} Occupied
+                        <span className="text-ink-primary font-medium">
+                          {b.occupiedRooms} occupied
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-medium">
-                          {b.dirtyRooms} Dirty
+                        <span className="text-amber-700 dark:text-amber-400">
+                          {b.dirtyRooms} needs cleaning
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
-                          {b.maintenanceRooms} Maintenance
+                        <span className="text-red-700 dark:text-red-400">
+                          {b.maintenanceRooms} maintenance
                         </span>
-                        <span className="text-ink-muted ml-1">· {b.departmentsCount} Depts</span>
+                        <span className="text-ink-muted">{b.departmentsCount} departments</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                      <div className="text-right">
-                        <div className="font-serif text-lg font-semibold text-[#144537] dark:text-[#8DD3BC] tabular-nums">
+                    <div className="flex items-center gap-5">
+                      <div className="text-right tabular-nums">
+                        <div className="text-sm font-semibold text-ink-primary">
                           {formatNaira(b.revenue)}
                         </div>
-                        <div className="text-[11px] font-semibold text-[#B8924A] tabular-nums">
-                          {b.occupancyRate}% Occupancy
+                        <div className="text-xs text-ink-muted">
+                          {b.occupancyRate}% occupancy
                         </div>
                       </div>
                       {isSuperAdmin && (
                         <Link
                           href={`/dashboard/branch?branchId=${b.id}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-surface-border bg-surface-card text-xs font-medium text-ink-primary hover:bg-surface-canvas transition-colors duration-150 ease-out"
                         >
-                          Manage Branch <ExternalLink className="w-3.5 h-3.5 text-[#E5C98B]" />
+                          Manage <ExternalLink className="w-3.5 h-3.5 text-ink-muted" />
                         </Link>
                       )}
                     </div>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-surface-border overflow-hidden">
+
+                  <div className="w-full h-1.5 rounded-full bg-surface-canvas overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#134738] to-[#C5A059] rounded-full transition-all duration-500"
+                      className="h-full bg-brand-action rounded-full transition-all duration-150 ease-out"
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
@@ -571,86 +455,105 @@ export default function CorporateDashboardPage() {
         )}
       </section>
 
-      {/* Super Admin Branch Builder Wizard */}
+      {/* Create a Branch */}
       {isSuperAdmin && (
-        <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-5">
-          <div className="flex items-center gap-3 border-b border-surface-border pb-4">
-            <div className="w-9 h-9 rounded-xl bg-[#FBF6EA] dark:bg-[#231D14] text-[#B8924A] flex items-center justify-center">
-              <PlusCircle className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Branch Builder Wizard (Dynamic)
-              </h2>
-              <p className="text-[11px] text-ink-muted">
-                Launch a new hotel location with automated storefront and departmental routing
-              </p>
-            </div>
+        <section className="bg-surface-card rounded-lg border border-surface-border p-6 space-y-5">
+          <div className="border-b border-surface-border pb-3">
+            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
+              Create a branch
+            </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Add a new hotel property and select its active departments
+            </p>
           </div>
 
-          <form onSubmit={handleCreateBranch} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              <input
-                type="text"
-                required
-                value={branchName}
-                onChange={(e) => {
-                  setBranchName(e.target.value);
-                  if (!branchSlug) {
-                    setBranchSlug(
-                      e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-                    );
-                  }
-                }}
-                placeholder="Branch Name (e.g. Bauchi Branch)"
-                className={INPUT_CLASS}
-              />
-              <input
-                type="text"
-                required
-                value={branchSlug}
-                onChange={(e) => setBranchSlug(e.target.value)}
-                placeholder="URL Slug (e.g. bauchi)"
-                className={`${INPUT_CLASS} font-mono`}
-              />
-              <input
-                type="text"
-                required
-                value={branchState}
-                onChange={(e) => setBranchState(e.target.value)}
-                placeholder="State (e.g. Bauchi State)"
-                className={INPUT_CLASS}
-              />
-              <input
-                type="text"
-                required
-                value={branchAddress}
-                onChange={(e) => setBranchAddress(e.target.value)}
-                placeholder="Full Street Address"
-                className={INPUT_CLASS}
-              />
-              <input
-                type="tel"
-                required
-                value={branchPhone}
-                onChange={(e) => setBranchPhone(e.target.value)}
-                placeholder="Front Desk Phone (+234...)"
-                className={INPUT_CLASS}
-              />
-              <input
-                type="email"
-                required
-                value={branchEmail}
-                onChange={(e) => setBranchEmail(e.target.value)}
-                placeholder="Branch Email"
-                className={INPUT_CLASS}
-              />
+          <form onSubmit={handleCreateBranch} className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <label className={LABEL_CLASS}>Branch name</label>
+                <input
+                  type="text"
+                  required
+                  value={branchName}
+                  onChange={(e) => {
+                    setBranchName(e.target.value);
+                    if (!branchSlug) {
+                      setBranchSlug(
+                        e.target.value
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, '-')
+                          .replace(/^-|-$/g, '')
+                      );
+                    }
+                  }}
+                  placeholder="Bauchi Branch"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={LABEL_CLASS}>URL slug</label>
+                <input
+                  type="text"
+                  required
+                  value={branchSlug}
+                  onChange={(e) => setBranchSlug(e.target.value)}
+                  placeholder="bauchi"
+                  className={`${INPUT_CLASS} font-mono`}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={LABEL_CLASS}>State</label>
+                <input
+                  type="text"
+                  required
+                  value={branchState}
+                  onChange={(e) => setBranchState(e.target.value)}
+                  placeholder="Bauchi State"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={LABEL_CLASS}>Address</label>
+                <input
+                  type="text"
+                  required
+                  value={branchAddress}
+                  onChange={(e) => setBranchAddress(e.target.value)}
+                  placeholder="Street address"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={LABEL_CLASS}>Phone number</label>
+                <input
+                  type="tel"
+                  required
+                  value={branchPhone}
+                  onChange={(e) => setBranchPhone(e.target.value)}
+                  placeholder="+234 800 000 0000"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={LABEL_CLASS}>Email</label>
+                <input
+                  type="email"
+                  required
+                  value={branchEmail}
+                  onChange={(e) => setBranchEmail(e.target.value)}
+                  placeholder="branch@travelviewhotel.com"
+                  className={INPUT_CLASS}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Active Branch Departments
-              </div>
+              <div className={LABEL_CLASS}>Departments</div>
               <div className="flex flex-wrap gap-2">
                 {DEPARTMENT_KEYS.map((key) => {
                   const active = selectedDepts.includes(key);
@@ -659,10 +562,10 @@ export default function CorporateDashboardPage() {
                       key={key}
                       type="button"
                       onClick={() => toggleDept(key)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors duration-150 ease-out ${
                         active
-                          ? 'bg-[#0D3127] text-white border-[#0D3127] shadow-xs'
-                          : 'bg-surface-canvas text-ink-muted border-surface-border hover:border-[#1B5A48] hover:text-ink-primary'
+                          ? 'bg-brand-action text-ink-inverse border-brand-action'
+                          : 'bg-surface-card text-ink-muted border-surface-border hover:text-ink-primary hover:bg-surface-canvas'
                       }`}
                     >
                       {DEPARTMENT_LABELS[key]}
@@ -672,126 +575,140 @@ export default function CorporateDashboardPage() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={creatingBranch}
-              className="px-5 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] disabled:opacity-50 transition shadow-sm"
-            >
-              {creatingBranch ? 'Creating Branch...' : 'Launch New Branch'}
-            </button>
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={creatingBranch}
+                className="h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-50 transition-colors duration-150 ease-out"
+              >
+                {creatingBranch ? 'Creating branch...' : 'Create branch'}
+              </button>
+            </div>
           </form>
         </section>
       )}
 
-      {/* Super Admin Staff Invite */}
+      {/* Employ a Staff */}
       {isSuperAdmin && (
-        <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-5">
-          <div className="flex items-center gap-3 border-b border-surface-border pb-4">
-            <div className="w-9 h-9 rounded-xl bg-[#0D3127] text-[#E5C98B] flex items-center justify-center">
-              <UserPlus className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Authorize &amp; Invite Staff
-              </h2>
-              <p className="text-[11px] text-ink-muted">
-                Provision Managers, Front Desk, Housekeeping, Accounts &amp; Kitchen Officers
-              </p>
-            </div>
+        <section className="bg-surface-card rounded-lg border border-surface-border p-6 space-y-5">
+          <div className="border-b border-surface-border pb-3">
+            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
+              Employ a staff
+            </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Send an email invitation and assign role and branch access
+            </p>
           </div>
 
-          <form onSubmit={handleInvite} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <input
-              type="text"
-              required
-              value={inviteName}
-              onChange={(e) => setInviteName(e.target.value)}
-              placeholder="Full Name"
-              className={INPUT_CLASS}
-            />
-            <input
-              type="email"
-              required
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="Work Email"
-              className={INPUT_CLASS}
-            />
-            <select
-              value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as StaffRole)}
-              className={INPUT_CLASS}
-            >
-              {CORPORATE_INVITABLE_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-            <select
-              value={inviteBranchId}
-              disabled={inviteRole === 'super_admin' || inviteRole === 'corporate_viewer'}
-              onChange={(e) => setInviteBranchId(e.target.value)}
-              className={`${INPUT_CLASS} disabled:opacity-60`}
-            >
-              {inviteRole === 'super_admin' || inviteRole === 'corporate_viewer' ? (
-                <option value="">Global HQ</option>
-              ) : (
-                overview?.branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
+          <form onSubmit={handleInvite} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <div className="space-y-1.5">
+              <label className={LABEL_CLASS}>Full name</label>
+              <input
+                type="text"
+                required
+                value={inviteName}
+                onChange={(e) => setInviteName(e.target.value)}
+                placeholder="Full name"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={LABEL_CLASS}>Work email</label>
+              <input
+                type="email"
+                required
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="name@travelviewhotel.com"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={LABEL_CLASS}>Role</label>
+              <select
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as StaffRole)}
+                className={INPUT_CLASS}
+              >
+                {CORPORATE_INVITABLE_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
                   </option>
-                ))
-              )}
-            </select>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={LABEL_CLASS}>Branch</label>
+              <select
+                value={inviteBranchId}
+                disabled={inviteRole === 'super_admin' || inviteRole === 'corporate_viewer'}
+                onChange={(e) => setInviteBranchId(e.target.value)}
+                className={`${INPUT_CLASS} disabled:opacity-60`}
+              >
+                {inviteRole === 'super_admin' || inviteRole === 'corporate_viewer' ? (
+                  <option value="">Head Office</option>
+                ) : (
+                  overview?.branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
             <button
               type="submit"
               disabled={inviting}
-              className="px-4 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] disabled:opacity-50 transition shadow-sm"
+              className="h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-50 transition-colors duration-150 ease-out"
             >
-              {inviting ? 'Inviting...' : 'Send Invite'}
+              {inviting ? 'Sending...' : 'Send invite'}
             </button>
           </form>
         </section>
       )}
 
-      {/* Global Staff Directory */}
-      <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
+      {/* Staff Details */}
+      <section className="bg-surface-card rounded-lg border border-surface-border overflow-hidden">
         <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <UserCog className="w-4 h-4 text-[#144537] dark:text-[#8DD3BC]" />
-            <h2 className="font-serif text-base font-semibold text-ink-primary">
-              Staff Authorization Directory
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
+              Staff details
             </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Active and revoked staff accounts across all branches
+            </p>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
-            {staff.length} Staff
-          </span>
+          <span className="text-xs text-ink-muted tabular-nums">{staff.length} staff</span>
         </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-surface-canvas text-ink-muted uppercase text-[10px] tracking-[0.12em]">
+            <thead className="bg-surface-canvas text-ink-muted border-b border-surface-border">
               <tr>
-                <th className="px-6 py-3.5">Staff</th>
-                <th className="px-5 py-3.5">Role</th>
-                <th className="px-5 py-3.5">Branch</th>
-                <th className="px-5 py-3.5">Status</th>
-                {isSuperAdmin && <th className="px-6 py-3.5 text-right">Action</th>}
+                <th className="px-6 py-3 font-medium">Name</th>
+                <th className="px-5 py-3 font-medium">Role</th>
+                <th className="px-5 py-3 font-medium">Branch</th>
+                <th className="px-5 py-3 font-medium">Status</th>
+                {isSuperAdmin && <th className="px-6 py-3 font-medium text-right">Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-border">
               {staff.map((m) => (
-                <tr key={m.id} className="hover:bg-surface-canvas/60 transition">
+                <tr key={m.id} className="hover:bg-surface-canvas/60 transition-colors duration-150 ease-out">
                   <td className="px-6 py-3.5">
-                    <div className="font-semibold text-ink-primary">{m.fullName}</div>
-                    <div className="text-[11px] text-ink-muted">{m.email}</div>
+                    <div className="font-medium text-ink-primary">{m.fullName}</div>
+                    <div className="text-ink-muted">{m.email}</div>
                   </td>
-                  <td className="px-5 py-3.5 font-medium text-ink-primary">
+                  <td className="px-5 py-3.5 text-ink-primary">
                     {isSuperAdmin && m.id !== staffProfile?.id ? (
                       <select
                         value={m.role}
                         onChange={(e) => handleRoleChange(m, e.target.value as StaffRole)}
-                        className="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-[#1B5A48]"
+                        className="h-8 px-2.5 rounded-md border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action"
                       >
                         {STAFF_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -808,7 +725,7 @@ export default function CorporateDashboardPage() {
                       <select
                         value={m.branchId || ''}
                         onChange={(e) => handleRoleChange(m, m.role, e.target.value)}
-                        className="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-[#1B5A48]"
+                        className="h-8 px-2.5 rounded-md border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action"
                       >
                         {overview?.branches.map((b) => (
                           <option key={b.id} value={b.id}>
@@ -817,18 +734,18 @@ export default function CorporateDashboardPage() {
                         ))}
                       </select>
                     ) : (
-                      m.branch?.name || 'Global HQ'
+                      m.branch?.name || 'Head Office'
                     )}
                   </td>
                   <td className="px-5 py-3.5">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                      className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium ${
                         m.isActive
-                          ? 'bg-[#E9F3EF] text-[#134738] border-[#CBE2D9] dark:bg-[#113036] dark:text-[#8DD3BC] dark:border-[#1E4D3E]'
-                          : 'bg-red-50 text-red-700 border-red-200'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900'
+                          : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900'
                       }`}
                     >
-                      {m.isActive ? 'ACTIVE' : 'REVOKED'}
+                      {m.isActive ? 'Active' : 'Revoked'}
                     </span>
                   </td>
                   {isSuperAdmin && (
@@ -837,21 +754,13 @@ export default function CorporateDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(m)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                          className={`h-7 px-2.5 rounded-md text-xs font-medium border transition-colors duration-150 ease-out ${
                             m.isActive
-                              ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                              : 'bg-[#E9F3EF] text-[#134738] hover:bg-[#0D3127] hover:text-white'
+                              ? 'border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+                              : 'border-surface-border text-ink-primary hover:bg-surface-canvas'
                           }`}
                         >
-                          {m.isActive ? (
-                            <>
-                              <UserX className="w-3.5 h-3.5" /> Revoke
-                            </>
-                          ) : (
-                            <>
-                              <UserCheck className="w-3.5 h-3.5" /> Activate
-                            </>
-                          )}
+                          {m.isActive ? 'Revoke' : 'Activate'}
                         </button>
                       )}
                     </td>

@@ -19,13 +19,6 @@ const config: Config = {
           gold: 'rgb(var(--tv-gold) / <alpha-value>)',
           'gold-hover': 'rgb(var(--tv-gold-hover) / <alpha-value>)',
           'gold-subtle': 'rgb(var(--tv-gold-subtle) / <alpha-value>)',
-          champagne: 'rgb(var(--tv-champagne) / <alpha-value>)',
-        },
-        forest: {
-          950: 'rgb(var(--tv-forest-950) / <alpha-value>)',
-          900: 'rgb(var(--tv-forest-900) / <alpha-value>)',
-          800: 'rgb(var(--tv-forest-800) / <alpha-value>)',
-          700: 'rgb(var(--tv-forest-700) / <alpha-value>)',
         },
         surface: {
           canvas: 'rgb(var(--tv-canvas) / <alpha-value>)',
@@ -38,13 +31,9 @@ const config: Config = {
           inverse: 'rgb(var(--tv-ink-inverse) / <alpha-value>)',
         },
       },
-      boxShadow: {
-        luxury: '0 1px 2px rgba(8, 33, 26, 0.04), 0 8px 24px -4px rgba(8, 33, 26, 0.05)',
-        'luxury-hover': '0 2px 6px rgba(8, 33, 26, 0.06), 0 16px 32px -6px rgba(8, 33, 26, 0.09)',
-      },
       fontFamily: {
         serif: ['var(--font-playfair)', 'Georgia', 'serif'],
-        sans: ['var(--font-outfit)', 'Inter', 'sans-serif'],
+        sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
       },
     },
   },

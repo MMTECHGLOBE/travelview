@@ -1,20 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Banknote, CreditCard, Download, Landmark, Loader2, Receipt, Smartphone } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { AccountsLedgerResponse, fetchAccountsLedger } from '@/lib/api';
 import { formatNaira } from '@/lib/utils';
 
-const METHOD_META: Record<
-  string,
-  { label: string; icon: React.ComponentType<{ className?: string }> }
-> = {
-  PAYSTACK: { label: 'Paystack Online', icon: Smartphone },
-  POS: { label: 'POS Terminal', icon: CreditCard },
-  BANK_TRANSFER: { label: 'Bank Transfer', icon: Landmark },
-  CASH: { label: 'Cash Settlement', icon: Banknote },
+const METHOD_LABELS: Record<string, string> = {
+  PAYSTACK: 'Paystack',
+  POS: 'POS terminal',
+  BANK_TRANSFER: 'Bank transfer',
+  CASH: 'Cash',
 };
 
 export default function AccountsDashboardPage() {
@@ -80,61 +77,47 @@ export default function AccountsDashboardPage() {
 
   return (
     <DashboardShell
-      title="Accounts & Finance Ledger"
-      subtitle="Paystack Verifications • Walk-In POS/Cash Logs • Reconciliation & CSV Export"
+      title="Accounts & Finance"
+      subtitle="Verified payments, settlement channels, and CSV export"
       allowedRoles={['accounts', 'branch_manager', 'corporate_viewer', 'super_admin']}
     >
-      {/* Totals by Settlement Channel */}
+      {/* Revenue Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="col-span-2 lg:col-span-1 bg-gradient-to-br from-[#08211A] to-[#144537] text-white rounded-2xl p-5 shadow-luxury border border-[#C5A059]/40 flex flex-col justify-between gap-2">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-[#E5C98B] font-semibold">
-            Total Verified Revenue
-          </div>
-          <div className="font-serif text-2xl font-semibold tabular-nums">
+        <div className="col-span-2 lg:col-span-1 bg-surface-card rounded-lg border border-brand-action/40 p-5 space-y-1">
+          <div className="text-xs text-ink-muted">Total verified revenue</div>
+          <div className="text-xl font-semibold tracking-tight text-ink-primary tabular-nums">
             {formatNaira(ledger?.totalVerifiedRevenue ?? 0)}
-          </div>
-          <div className="text-[11px] text-white/70">
-            {ledger?.transactions.length ?? 0} ledger entries
           </div>
         </div>
 
-        {['PAYSTACK', 'POS', 'BANK_TRANSFER', 'CASH'].map((m) => {
-          const meta = METHOD_META[m];
-          const Icon = meta.icon;
-          return (
-            <div
-              key={m}
-              className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury flex flex-col justify-between gap-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] uppercase tracking-[0.14em] text-ink-muted font-semibold">
-                  {meta.label}
-                </span>
-                <Icon className="w-4 h-4 text-[#B8924A]" />
-              </div>
-              <div className="font-serif text-xl font-semibold text-ink-primary tabular-nums">
-                {formatNaira(ledger?.totalsByMethod[m] ?? 0)}
-              </div>
+        {['PAYSTACK', 'POS', 'BANK_TRANSFER', 'CASH'].map((m) => (
+          <div
+            key={m}
+            className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-1"
+          >
+            <div className="text-xs text-ink-muted">{METHOD_LABELS[m]}</div>
+            <div className="text-lg font-semibold tracking-tight text-ink-primary tabular-nums">
+              {formatNaira(ledger?.totalsByMethod[m] ?? 0)}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
-      {/* Filter Pills & Export */}
-      <div className="bg-surface-card rounded-2xl border border-surface-border p-4 shadow-luxury flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Filters & Export */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center rounded-md border border-surface-border bg-surface-card p-0.5">
           {['ALL', 'PAYSTACK', 'POS', 'BANK_TRANSFER', 'CASH'].map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMethodFilter(m)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded text-xs font-medium transition-colors duration-150 ease-out ${
                 methodFilter === m
-                  ? 'bg-[#0D3127] text-white shadow-sm'
-                  : 'bg-surface-canvas border border-surface-border text-ink-muted hover:border-[#1B5A48] hover:text-ink-primary'
+                  ? 'bg-brand-action text-ink-inverse'
+                  : 'text-ink-muted hover:text-ink-primary'
               }`}
             >
-              {m.replace('_', ' ')}
+              {m === 'ALL' ? 'All' : METHOD_LABELS[m]}
             </button>
           ))}
         </div>
@@ -142,83 +125,79 @@ export default function AccountsDashboardPage() {
         <button
           type="button"
           onClick={exportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover transition-colors duration-150 ease-out"
         >
-          <Download className="w-4 h-4 text-[#E5C98B]" /> Export CSV Report
+          <Download className="w-3.5 h-3.5" /> Export CSV
         </button>
       </div>
 
-      {/* Ledger Table */}
-      <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
+      {/* Payment Feed Table */}
+      <section className="bg-surface-card rounded-lg border border-surface-border overflow-hidden">
         <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Receipt className="w-4 h-4 text-[#144537] dark:text-[#8DD3BC]" />
-            <h2 className="font-serif text-base font-semibold text-ink-primary">
-              Live Payment Feed
-            </h2>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
+          <h2 className="text-sm font-semibold tracking-tight text-ink-primary">Payments</h2>
+          <span className="text-xs text-ink-muted tabular-nums">
             {ledger?.transactions.length ?? 0} entries
           </span>
         </div>
 
         {loading ? (
-          <div className="p-12 flex items-center justify-center gap-2 text-xs text-ink-muted">
-            <Loader2 className="w-4 h-4 animate-spin text-[#1B5A48]" /> Loading verified ledger...
+          <div className="p-10 flex items-center justify-center gap-2 text-xs text-ink-muted">
+            <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Loading ledger...
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-canvas text-ink-muted uppercase text-[10px] tracking-[0.12em]">
+              <thead className="bg-surface-canvas text-ink-muted border-b border-surface-border">
                 <tr>
-                  <th className="px-6 py-3.5">Booking / Ref</th>
-                  <th className="px-5 py-3.5">Guest &amp; Category</th>
-                  <th className="px-5 py-3.5">Branch</th>
-                  <th className="px-5 py-3.5">Method</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-6 py-3.5 text-right">Amount</th>
+                  <th className="px-6 py-3 font-medium">Reference</th>
+                  <th className="px-5 py-3 font-medium">Guest</th>
+                  <th className="px-5 py-3 font-medium">Branch</th>
+                  <th className="px-5 py-3 font-medium">Method</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-6 py-3 font-medium text-right">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
                 {(ledger?.transactions ?? []).length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-ink-muted">
-                      No payment entries recorded for this filter.
+                    <td colSpan={6} className="px-6 py-10 text-center text-ink-muted">
+                      No payment entries found.
                     </td>
                   </tr>
                 ) : (
                   (ledger?.transactions ?? []).map((tx) => (
-                    <tr key={tx.id} className="hover:bg-surface-canvas/60 transition">
+                    <tr
+                      key={tx.id}
+                      className="hover:bg-surface-canvas/60 transition-colors duration-150 ease-out"
+                    >
                       <td className="px-6 py-3.5">
-                        <div className="font-mono font-semibold text-ink-primary">
+                        <div className="font-mono font-medium text-ink-primary tabular-nums">
                           {tx.booking.bookingRef}
                         </div>
-                        <div className="text-[10px] text-ink-muted font-mono mt-0.5">
-                          {tx.reference}
-                        </div>
+                        <div className="text-[11px] text-ink-muted font-mono">{tx.reference}</div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <div className="font-semibold text-ink-primary">{tx.booking.guestName}</div>
-                        <div className="text-[11px] text-ink-muted">{tx.booking.category.name}</div>
+                        <div className="font-medium text-ink-primary">{tx.booking.guestName}</div>
+                        <div className="text-ink-muted">{tx.booking.category.name}</div>
                       </td>
                       <td className="px-5 py-3.5 text-ink-muted">{tx.branch.name}</td>
-                      <td className="px-5 py-3.5 font-semibold text-ink-primary">
-                        {tx.method.replace('_', ' ')}
+                      <td className="px-5 py-3.5 text-ink-primary">
+                        {METHOD_LABELS[tx.method] || tx.method}
                       </td>
                       <td className="px-5 py-3.5">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium border ${
                             tx.status === 'SUCCESS'
-                              ? 'bg-[#E9F3EF] text-[#134738] border-[#CBE2D9] dark:bg-[#113036] dark:text-[#8DD3BC] dark:border-[#1E4D3E]'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900'
                               : tx.status === 'PENDING'
-                              ? 'bg-[#F8F2E4] text-[#8E6A26] border-[#E7D6B1]'
-                              : 'bg-red-50 text-red-700 border-red-200'
+                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900'
+                              : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-900'
                           }`}
                         >
                           {tx.status}
                         </span>
                       </td>
-                      <td className="px-6 py-3.5 text-right font-semibold text-[#144537] dark:text-[#8DD3BC] tabular-nums">
+                      <td className="px-6 py-3.5 text-right font-semibold text-ink-primary tabular-nums">
                         {formatNaira(tx.amount)}
                       </td>
                     </tr>

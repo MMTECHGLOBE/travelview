@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Outfit, Playfair_Display } from 'next/font/google';
+import { Inter, Playfair_Display } from 'next/font/google';
 import { normalizeSiteSettings, SiteSettingsConfig } from '@citystar/shared';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
@@ -9,9 +9,9 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export const dynamic = 'force-dynamic';
 
-const outfit = Outfit({
+const inter = Inter({
   subsets: ['latin'],
-  variable: '--font-outfit',
+  variable: '--font-inter',
   display: 'swap',
 });
 
@@ -59,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialSettings = await loadInitialSiteSettings();
 
   return (
-    <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${playfair.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${playfair.variable}`}>
       <body className="font-sans min-h-screen bg-surface-canvas text-ink-primary">
         <ThemeProvider>
           <ErrorBoundary>
