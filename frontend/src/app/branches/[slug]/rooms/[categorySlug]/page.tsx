@@ -160,13 +160,13 @@ function RoomCategoryCheckoutContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-canvas text-ink-primary">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1A1F24]">
       <PublicNavbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-10 space-y-6">
         <Link
           href={`/branches/${slug}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-action hover:text-brand-action-hover transition"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#091E32] hover:text-[#166970] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to {branch?.name || slug}
         </Link>

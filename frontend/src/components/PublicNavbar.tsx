@@ -1,15 +1,38 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
+import { Branch } from '@travelview/shared';
+import { fetchPublicBranches } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
+
+const FALLBACK_NAV_BRANCHES = [
+  { slug: 'damaturu', label: 'Damaturu' },
+  { slug: 'gombe', label: 'Gombe' },
+];
 
 export function PublicNavbar() {
   const { user, staffProfile } = useAuth();
   const { settings } = useSiteSettings();
   const [open, setOpen] = useState(false);
+  const [branches, setBranches] = useState<Branch[]>([]);
+
+  useEffect(() => {
+    fetchPublicBranches()
+      .then((list) => setBranches(list))
+      .catch(() => {});
+  }, []);
+
+  const navBranches =
+    branches.length > 0
+      ? branches.map((b) => ({
+          slug: b.slug,
+          label: b.name.replace(/\s+Branch$/i, ''),
+          fullName: b.name,
+        }))
+      : FALLBACK_NAV_BRANCHES.map((b) => ({ ...b, fullName: `${b.label} Branch` }));
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 text-[#091E32]">
@@ -39,24 +62,27 @@ export function PublicNavbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-600">
+        <nav className="hidden md:flex items-center gap-7 text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-600">
           <Link href="/" className="hover:text-[#091E32] transition">
             Home
           </Link>
-          <Link href="/branches/damaturu" className="hover:text-[#091E32] transition">
-            Damaturu
-          </Link>
-          <Link href="/branches/gombe" className="hover:text-[#091E32] transition">
-            Gombe
-          </Link>
-          <Link href="/#business-events" className="hover:text-[#091E32] transition">
+          {navBranches.map((b) => (
+            <Link
+              key={b.slug}
+              href={`/branches/${b.slug}`}
+              className="hover:text-[#091E32] transition whitespace-nowrap"
+            >
+              {b.label}
+            </Link>
+          ))}
+          <Link href="/#business-events" className="hover:text-[#091E32] transition whitespace-nowrap">
             Events
           </Link>
-          <Link href="/manage-booking" className="hover:text-[#091E32] transition">
+          <Link href="/manage-booking" className="hover:text-[#091E32] transition whitespace-nowrap">
             Manage Booking
           </Link>
           {user && !staffProfile && (
-            <Link href="/my-bookings" className="hover:text-[#091E32] transition">
+            <Link href="/my-bookings" className="hover:text-[#091E32] transition whitespace-nowrap">
               My Stays
             </Link>
           )}
@@ -65,8 +91,8 @@ export function PublicNavbar() {
         {/* Desktop Reserve CTA */}
         <div className="hidden md:flex items-center">
           <Link
-            href="/branches/damaturu"
-            className="px-5 py-2.5 border border-[#091E32] text-[#091E32] text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-[#091E32] hover:text-white transition"
+            href={`/branches/${navBranches[0]?.slug || 'damaturu'}`}
+            className="px-5 py-2.5 border border-[#091E32] text-[#091E32] text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-[#091E32] hover:text-white transition whitespace-nowrap"
           >
             Reserve a Room
           </Link>
@@ -88,22 +114,37 @@ export function PublicNavbar() {
       {/* Mobile Drawer */}
       {open && (
         <div className="md:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-1">
-          {[
-            { label: 'Home', href: '/' },
-            { label: 'Damaturu Branch', href: '/branches/damaturu' },
-            { label: 'Gombe Branch', href: '/branches/gombe' },
-            { label: 'Business & Events', href: '/#business-events' },
-            { label: 'Manage Booking', href: '/manage-booking' },
-          ].map((item) => (
+          <Link
+            href="/"
+            onClick={() => setOpen(false)}
+            className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#091E32] hover:bg-stone-50 border-b border-stone-100"
+          >
+            Home
+          </Link>
+          {navBranches.map((b) => (
             <Link
-              key={item.href}
-              href={item.href}
+              key={b.slug}
+              href={`/branches/${b.slug}`}
               onClick={() => setOpen(false)}
-              className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#091E32] hover:bg-stone-50 border-b border-stone-100 last:border-b-0"
+              className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#091E32] hover:bg-stone-50 border-b border-stone-100"
             >
-              {item.label}
+              {b.fullName}
             </Link>
           ))}
+          <Link
+            href="/#business-events"
+            onClick={() => setOpen(false)}
+            className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#091E32] hover:bg-stone-50 border-b border-stone-100"
+          >
+            Business &amp; Events
+          </Link>
+          <Link
+            href="/manage-booking"
+            onClick={() => setOpen(false)}
+            className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#091E32] hover:bg-stone-50"
+          >
+            Manage Booking
+          </Link>
           {user && !staffProfile && (
             <div className="pt-2">
               <Link
