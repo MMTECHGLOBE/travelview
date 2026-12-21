@@ -284,10 +284,11 @@ export default function CorporateDashboardPage() {
   };
 
   const maxRevenue = Math.max(1, ...(overview?.branches.map((b) => b.revenue) ?? [1]));
-  const signedInName = useMemo(
-    () => staffProfile?.fullName?.trim() || 'Executive',
-    [staffProfile?.fullName]
-  );
+  const signedInName = useMemo(() => {
+    const raw = staffProfile?.fullName?.trim();
+    if (!raw) return 'CORPORATE STAFF';
+    return raw.replace(/\bsuper\s*admin\b/gi, 'CORPORATE STAFF');
+  }, [staffProfile?.fullName]);
 
   return (
     <DashboardShell
