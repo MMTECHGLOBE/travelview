@@ -4,7 +4,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Banknote, CreditCard, Download, Landmark, Loader2, Receipt, Smartphone } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { AccountsLedgerResponse, fetchAccountsLedger } from '@/lib/api';
+import { downloadPaymentReportPdf } from '@/lib/pdf-report';
+import { getStaffIdentity } from '@/lib/staff-identity';
 import { formatNaira, formatPaymentMethod } from '@/lib/utils';
 
 const METHOD_META: Record<
@@ -19,6 +22,7 @@ const METHOD_META: Record<
 
 export default function AccountsDashboardPage() {
   const { staffProfile } = useAuth();
+  const { settings } = useSiteSettings();
   const [ledger, setLedger] = useState<AccountsLedgerResponse | null>(null);
   const [methodFilter, setMethodFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
@@ -40,42 +44,46 @@ export default function AccountsDashboardPage() {
     if (staffProfile) loadLedger();
   }, [staffProfile, loadLedger]);
 
-  const exportCsv = () => {
+  const exportPdf = () => {
     if (!ledger) return;
-    const rows = [
-      [
-        'Reference',
-        'Booking Ref',
-        'Branch',
-        'Guest',
-        'Category',
-        'Method',
-        'Status',
-        'Amount (NGN)',
-        'Verified At',
-      ],
-      ...ledger.transactions.map((t) => [
-        t.reference,
-        t.booking.bookingRef,
-        t.branch.name,
-        t.booking.guestName,
-        t.booking.category.name,
-        t.method,
-        t.status,
-        String(t.amount),
-        t.verifiedAt || '',
-      ]),
-    ];
-    const csv = rows
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `travelview-accounts-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const identity = getStaffIdentity(staffProfile);
+    const activeFilterLabel =
+      methodFilter === 'ALL' ? 'All Payment Methods' : METHOD_META[methodFilter]?.label || methodFilter;
+
+    downloadPaymentReportPdf(
+      {
+        hotelName: settings.websiteName || 'Travel View Hotel',
+        preparedBy: `${identity.displayName} (${identity.titleLabel})`,
+        branchScope: staffProfile?.branch?.name || 'All Branches',
+        filterLabel: activeFilterLabel,
+        totalRevenue: ledger.totalVerifiedRevenue ?? 0,
+        totalsByMethod: {
+          PAYSTACK: ledger.totalsByMethod?.PAYSTACK ?? 0,
+          POS: ledger.totalsByMethod?.POS ?? 0,
+          BANK_TRANSFER: ledger.totalsByMethod?.BANK_TRANSFER ?? 0,
+          CASH: ledger.totalsByMethod?.CASH ?? 0,
+        },
+        rows: ledger.transactions.map((t) => ({
+          bookingRef: t.booking.bookingRef,
+          reference: t.reference,
+          guestName: t.booking.guestName,
+          categoryName: t.booking.category.name,
+          branchName: t.branch.name,
+          methodLabel: formatPaymentMethod(t.method),
+          statusLabel:
+            t.status === 'SUCCESS' ? 'Paid' : t.status === 'PENDING' ? 'Pending' : 'Failed',
+          amount: Number(t.amount) || 0,
+          dateText: t.verifiedAt
+            ? new Date(t.verifiedAt).toLocaleDateString('en-NG', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : '-',
+        })),
+      },
+      `travelview-payment-report-${new Date().toISOString().slice(0, 10)}.pdf`
+    );
   };
 
   return (
@@ -141,10 +149,11 @@ export default function AccountsDashboardPage() {
 
         <button
           type="button"
-          onClick={exportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
+          onClick={exportPdf}
+          disabled={loading || !ledger}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] disabled:opacity-50 transition shadow-sm"
         >
-          <Download className="w-4 h-4 text-[#E5C98B]" /> Download Report (CSV)
+          <Download className="w-4 h-4 text-[#E5C98B]" /> Download Payment Report (PDF)
         </button>
       </div>
 
