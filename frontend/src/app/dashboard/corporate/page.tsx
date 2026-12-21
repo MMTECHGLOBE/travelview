@@ -28,6 +28,7 @@ import {
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { getStaffIdentity, getTimeGreeting } from '@/lib/staff-identity';
 import {
   CorporateOverviewResponse,
   createBranch,
@@ -56,13 +57,6 @@ const INPUT_CLASS =
   'px-3.5 py-2.5 rounded-xl border border-[#E5E1D8] dark:border-[#1E354B] bg-[#FAF9F6] dark:bg-[#0B1B29] text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-[#1B5A48] focus:ring-2 focus:ring-[#1B5A48]/20 transition';
 
 type DatePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
 
 function isoDateOffset(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -284,16 +278,13 @@ export default function CorporateDashboardPage() {
   };
 
   const maxRevenue = Math.max(1, ...(overview?.branches.map((b) => b.revenue) ?? [1]));
-  const signedInName = useMemo(() => {
-    const raw = staffProfile?.fullName?.trim();
-    if (!raw) return 'CORPORATE STAFF';
-    return raw.replace(/\bsuper\s*admin\b/gi, 'CORPORATE STAFF');
-  }, [staffProfile?.fullName]);
+  const identity = useMemo(() => getStaffIdentity(staffProfile), [staffProfile]);
 
   return (
     <DashboardShell
       title="MBG CORPORATE GROUP HQ"
       allowedRoles={['super_admin', 'corporate_viewer']}
+      hideWelcomeBanner
     >
       {/* Executive Welcome & Date Filter Banner */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#08211A] via-[#0D3127] to-[#144537] text-white p-6 sm:p-8 shadow-luxury border border-[#1E5947]/60">
@@ -303,18 +294,21 @@ export default function CorporateDashboardPage() {
         />
         <div className="relative flex flex-col xl:flex-row xl:items-end justify-between gap-6">
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#C5A059]/35 text-[11px] font-medium tracking-wide text-[#E5C98B]">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 Live Operations · {overview?.summary.totalBranches ?? 0} Active Properties
               </span>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-semibold tracking-wider text-white">
+                {identity.badgeLabel}
+              </span>
             </div>
 
             <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-white">
-              {getGreeting()}, {signedInName}
+              {getTimeGreeting()}, {identity.displayName}
             </h2>
             <p className="text-xs sm:text-sm text-[#B8D2C8]">
-              {settings.websiteName}
+              {identity.titleLabel} · {settings.websiteName}
             </p>
           </div>
 

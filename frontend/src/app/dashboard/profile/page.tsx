@@ -16,10 +16,11 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { ROLE_LABELS, STAFF_ROLES } from '@citystar/shared';
+import { STAFF_ROLES } from '@citystar/shared';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { changeOwnPassword, updateOwnProfile } from '@/lib/api';
+import { getStaffIdentity } from '@/lib/staff-identity';
 
 const FIELD_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-[#E5E1D8] dark:border-[#1E354B] bg-[#FAF9F6] dark:bg-[#0B1B29] text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-[#1B5A48] focus:ring-2 focus:ring-[#1B5A48]/20 transition';
@@ -214,6 +215,7 @@ export default function StaffProfilePage() {
       title="My Profile"
       subtitle="Personal Identity, Profile Photo, Contact Details & Account Security"
       allowedRoles={[...STAFF_ROLES]}
+      hideWelcomeBanner
     >
       {/* 1. Profile Hero Card */}
       <section className="bg-surface-card rounded-3xl border border-surface-border shadow-luxury overflow-hidden">
@@ -270,7 +272,7 @@ export default function StaffProfilePage() {
                   </h2>
                   {staffProfile && (
                     <span className="px-2.5 py-0.5 rounded-full bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] border border-[#CBE2D9] dark:border-[#1E4D3E] text-[10px] font-bold uppercase tracking-wider">
-                      {ROLE_LABELS[staffProfile.role]}
+                      {getStaffIdentity(staffProfile).titleLabel}
                     </span>
                   )}
                 </div>

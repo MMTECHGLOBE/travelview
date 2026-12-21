@@ -22,10 +22,11 @@ import {
   UserCircle,
   X,
 } from 'lucide-react';
-import { ROLE_LABELS, STAFF_ROLES, StaffRole } from '@citystar/shared';
+import { STAFF_ROLES, StaffRole } from '@citystar/shared';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useTheme } from '@/context/ThemeContext';
+import { getStaffIdentity, getTimeGreeting } from '@/lib/staff-identity';
 
 interface NavLink {
   label: string;
@@ -109,6 +110,7 @@ interface DashboardShellProps {
   title: string;
   subtitle?: string;
   allowedRoles: StaffRole[];
+  hideWelcomeBanner?: boolean;
   children: React.ReactNode;
 }
 
@@ -116,6 +118,7 @@ export function DashboardShell({
   title,
   subtitle,
   allowedRoles,
+  hideWelcomeBanner = false,
   children,
 }: DashboardShellProps) {
   const router = useRouter();
@@ -185,7 +188,8 @@ export function DashboardShell({
   }
 
   const visibleLinks = DASHBOARD_LINKS.filter((item) => item.roles.includes(staffProfile.role));
-  const initials = staffProfile.fullName
+  const identity = getStaffIdentity(staffProfile);
+  const initials = identity.displayName
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -366,10 +370,10 @@ export function DashboardShell({
             {!isCollapsed && (
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white truncate group-hover:text-[#E5C98B] transition-colors">
-                  {staffProfile.fullName}
+                  {identity.displayName}
                 </div>
                 <div className="text-[10px] text-[#C5A059] font-medium truncate">
-                  {ROLE_LABELS[staffProfile.role]}
+                  {identity.titleLabel}
                 </div>
               </div>
             )}
@@ -470,9 +474,14 @@ export function DashboardShell({
                   {initials || 'TV'}
                 </span>
               )}
-              <span className="hidden md:inline text-xs font-semibold text-ink-primary max-w-[110px] truncate">
-                {staffProfile.fullName.split(' ')[0]}
-              </span>
+              <div className="hidden md:flex flex-col leading-tight max-w-[160px]">
+                <span className="text-xs font-semibold text-ink-primary truncate">
+                  {identity.shortName}
+                </span>
+                <span className="text-[10px] font-medium text-[#B8924A] truncate">
+                  {identity.titleLabel}
+                </span>
+              </div>
             </Link>
             <button
               type="button"
@@ -487,6 +496,36 @@ export function DashboardShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-8 max-w-[1400px] w-full mx-auto space-y-7">
+          {!hideWelcomeBanner && (
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#08211A] via-[#0D3127] to-[#144537] text-white p-6 sm:p-7 shadow-luxury border border-[#1E5947]/60">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#C5A059]/12 blur-3xl"
+              />
+              <div className="relative space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#C5A059]/40 text-[11px] font-semibold tracking-wider text-[#E5C98B]">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    {identity.badgeLabel}
+                  </span>
+                  {staffProfile.branch?.name && (
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-medium text-[#DCEAE4]">
+                      {staffProfile.branch.name}
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-white">
+                  {getTimeGreeting()}, {identity.displayName}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#B8D2C8]">
+                  {identity.titleLabel}
+                  {staffProfile.branch?.name ? ` · ${staffProfile.branch.name}` : ''} ·{' '}
+                  {settings.websiteName}
+                </p>
+              </div>
+            </section>
+          )}
           {children}
         </main>
       </div>
