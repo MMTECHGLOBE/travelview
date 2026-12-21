@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { createBookingSchema } from '@citystar/shared';
+import { createBookingSchema } from '@travelview/shared';
 import { z } from 'zod';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';

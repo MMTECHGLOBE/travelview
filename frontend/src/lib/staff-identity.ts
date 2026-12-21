@@ -1,4 +1,4 @@
-import { ROLE_LABELS, StaffProfile } from '@citystar/shared';
+import { ROLE_LABELS, StaffProfile } from '@travelview/shared';
 
 export type StaffTier = 'corporate' | 'branch_manager' | 'department_staff';
 

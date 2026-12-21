@@ -13,7 +13,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import { Branch } from '@citystar/shared';
+import { Branch } from '@travelview/shared';
 import { fetchPublicBranches } from '@/lib/api';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { PublicFooter } from '@/components/PublicFooter';

@@ -16,10 +16,10 @@ import {
   UpdateSiteSettingsInput,
   UploadBrandAssetInput,
   WalkInBookingInput,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import { getAuthToken } from './auth-token';
 
-const PRODUCTION_FALLBACK_API = 'https://citystaraccomodation.onrender.com';
+const PRODUCTION_FALLBACK_API = 'https://w5g2wty6t5mku3pjdnpu3dzf.37.27.152.61.sslip.io';
 
 function resolveApiBase(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();

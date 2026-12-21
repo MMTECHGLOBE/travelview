@@ -10,7 +10,7 @@ import {
   STAFF_ROLES,
   StaffProfile,
   StaffRole,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import {
   BedDouble,
   Building2,

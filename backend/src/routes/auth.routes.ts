@@ -6,7 +6,7 @@ import {
   getDashboardRouteForRole,
   getPermissionsForRole,
   ROLE_LABELS,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
 import { getStaffProfileMeta } from '../services/staff-profile-meta';

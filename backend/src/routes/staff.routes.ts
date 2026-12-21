@@ -10,7 +10,7 @@ import {
   updateStaffRoleSchema,
   updateStaffStatusSchema,
   uuidSchema,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import { z } from 'zod';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';

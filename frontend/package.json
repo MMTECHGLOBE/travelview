@@ -1,8 +1,8 @@
 {
-  "name": "@citystar/frontend",
+  "name": "@travelview/frontend",
   "version": "2.0.0",
   "private": true,
-  "description": "City Star Hotel & Suites - Mobile-First Multi-Branch Guest & Operations Platform",
+  "description": "Travel View Hotel - Multi-Branch Guest & Operations Platform",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -11,7 +11,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@citystar/shared": "*",
+    "@travelview/shared": "*",
     "@supabase/supabase-js": "^2.46.1",
     "@tanstack/react-query": "^5.60.5",
     "clsx": "^2.1.1",

@@ -5,11 +5,11 @@
 version: "1"
 services:
   - type: web
-    name: citystar-api
+    name: travelview-api
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: npm install --include=dev --workspace=@citystar/shared --workspace=@citystar/backend && npm run build:shared && npm run prisma:generate && npm run build:backend
+    buildCommand: npm install --include=dev --workspace=@travelview/shared --workspace=@travelview/backend && npm run build:shared && npm run prisma:generate && npm run build:backend
     startCommand: npm run start:backend
     healthCheckPath: /health
     autoDeploy: true

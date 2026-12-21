@@ -1,4 +1,4 @@
-import { ApiErrorResponse, ApiSuccessResponse } from '@citystar/shared';
+import { ApiErrorResponse, ApiSuccessResponse } from '@travelview/shared';
 
 export function successResponse<T>(data: T): ApiSuccessResponse<T> {
   return {

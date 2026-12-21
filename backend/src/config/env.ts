@@ -32,7 +32,7 @@ const sanitizeSupabaseUrl = (val: unknown) => {
 const sanitizeFrontendUrl = (val: unknown) => {
   if (typeof val !== 'string' || !val.trim()) {
     return process.env.NODE_ENV === 'production'
-      ? 'https://citystaraccomodation.vercel.app'
+      ? 'https://travelview.vercel.app'
       : 'http://localhost:3000';
   }
   const cleaned = val.trim().replace(/^['"]|['"]$/g, '');
@@ -47,7 +47,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(10000),
   CORS_ORIGIN: z.preprocess(
     emptyToUndefined,
-    z.string().default('http://localhost:3000,https://citystaraccomodation.vercel.app')
+    z.string().default('http://localhost:3000,https://travelview.vercel.app')
   ),
   FRONTEND_URL: z.preprocess(sanitizeFrontendUrl, z.string().url()),
 

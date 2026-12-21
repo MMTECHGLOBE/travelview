@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isStockPlaceholderImage } from '@citystar/shared';
+import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isStockPlaceholderImage } from '@travelview/shared';
 import { BedDouble, Building2, Check, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';

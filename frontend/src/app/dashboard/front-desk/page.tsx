@@ -14,7 +14,7 @@ import {
   UserPlus,
   Wrench,
 } from 'lucide-react';
-import { Branch, TransactionPaymentMethod } from '@citystar/shared';
+import { Branch, TransactionPaymentMethod } from '@travelview/shared';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import {

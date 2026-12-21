@@ -6,7 +6,7 @@ import {
   MeResponse,
   Permission,
   StaffProfile,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import { ApiClientError, fetchMe } from '@/lib/api';
 import { clearAuthToken, getAuthToken } from '@/lib/auth-token';
 

@@ -7,7 +7,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   SiteSettingsConfig,
   normalizeSiteSettings,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import {
   Briefcase,
   Building2,

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Outfit, Playfair_Display } from 'next/font/google';
-import { normalizeSiteSettings, SiteSettingsConfig } from '@citystar/shared';
+import { normalizeSiteSettings, SiteSettingsConfig } from '@travelview/shared';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { SiteSettingsProvider } from '@/context/SiteSettingsContext';
@@ -31,7 +31,7 @@ async function loadInitialSiteSettings(): Promise<SiteSettingsConfig | null> {
   const apiBase = (
     process.env.NEXT_PUBLIC_API_URL?.trim() ||
     (process.env.NODE_ENV === 'production'
-      ? 'https://citystaraccomodation.onrender.com'
+      ? 'https://w5g2wty6t5mku3pjdnpu3dzf.37.27.152.61.sslip.io'
       : 'http://localhost:10000')
   ).replace(/\/+$/, '');
 

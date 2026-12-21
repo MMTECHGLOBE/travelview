@@ -12,7 +12,7 @@ import {
   Phone,
   Users,
 } from 'lucide-react';
-import { Branch, resolveCategoryGalleryImages } from '@citystar/shared';
+import { Branch, resolveCategoryGalleryImages } from '@travelview/shared';
 import { AvailableCategoryItem, fetchAvailability, fetchBranchBySlug } from '@/lib/api';
 import { formatNaira } from '@/lib/utils';
 import { useSiteSettings } from '@/context/SiteSettingsContext';

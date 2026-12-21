@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Building2, ChefHat, Clock, ShieldCheck, UtensilsCrossed } from 'lucide-react';
-import { ROLE_LABELS } from '@citystar/shared';
+import { ROLE_LABELS } from '@travelview/shared';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 

@@ -1,8 +1,8 @@
 {
-  "name": "travelview-hospitality-platform",
+  "name": "travelview",
   "version": "2.0.0",
   "private": true,
-  "description": "Travel View Hotel - Enterprise Multi-Branch Hospitality Platform",
+  "description": "Travel View Hotel - Multi-Branch Hospitality Platform",
   "workspaces": [
     "shared",
     "backend",
@@ -11,20 +11,20 @@
   "scripts": {
     "build": "npm run build:shared && npm run prisma:generate && npm run build:backend",
     "build:all": "npm run build:shared && npm run prisma:generate && npm run build:backend && npm run build:frontend",
-    "build:shared": "npm run build --workspace=@citystar/shared",
-    "build:backend": "npm run build --workspace=@citystar/backend",
-    "build:backendyarn": "npm run build --workspace=@citystar/backend",
-    "build:frontend": "npm run build --workspace=@citystar/frontend",
-    "dev:backend": "npm run dev --workspace=@citystar/backend",
-    "dev:frontend": "npm run dev --workspace=@citystar/frontend",
+    "build:shared": "npm run build --workspace=@travelview/shared",
+    "build:backend": "npm run build --workspace=@travelview/backend",
+    "build:backendyarn": "npm run build --workspace=@travelview/backend",
+    "build:frontend": "npm run build --workspace=@travelview/frontend",
+    "dev:backend": "npm run dev --workspace=@travelview/backend",
+    "dev:frontend": "npm run dev --workspace=@travelview/frontend",
     "start": "npm run start:backend",
-    "start:backend": "npm start --workspace=@citystar/backend",
-    "start:backendyarn": "npm start --workspace=@citystar/backend",
-    "start:frontend": "npm start --workspace=@citystar/frontend",
-    "typecheck": "npm run typecheck --workspace=@citystar/shared && npm run typecheck --workspace=@citystar/backend && npm run typecheck --workspace=@citystar/frontend",
-    "prisma:generate": "npm run prisma:generate --workspace=@citystar/backend",
-    "prisma:push": "npm run prisma:push --workspace=@citystar/backend",
-    "prisma:seed": "npm run prisma:seed --workspace=@citystar/backend"
+    "start:backend": "npm start --workspace=@travelview/backend",
+    "start:backendyarn": "npm start --workspace=@travelview/backend",
+    "start:frontend": "npm start --workspace=@travelview/frontend",
+    "typecheck": "npm run typecheck --workspace=@travelview/shared && npm run typecheck --workspace=@travelview/backend && npm run typecheck --workspace=@travelview/frontend",
+    "prisma:generate": "npm run prisma:generate --workspace=@travelview/backend",
+    "prisma:push": "npm run prisma:push --workspace=@travelview/backend",
+    "prisma:seed": "npm run prisma:seed --workspace=@travelview/backend"
   },
   "engines": {
     "node": ">=18.0.0"

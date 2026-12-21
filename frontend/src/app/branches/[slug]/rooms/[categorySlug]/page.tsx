@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Branch, resolveCategoryGalleryImages } from '@citystar/shared';
+import { Branch, resolveCategoryGalleryImages } from '@travelview/shared';
 import {
   AvailableCategoryItem,
   BookingRecord,

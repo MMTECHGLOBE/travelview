@@ -22,7 +22,7 @@ import {
   UserCircle,
   X,
 } from 'lucide-react';
-import { STAFF_ROLES, StaffRole } from '@citystar/shared';
+import { STAFF_ROLES, StaffRole } from '@travelview/shared';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useTheme } from '@/context/ThemeContext';

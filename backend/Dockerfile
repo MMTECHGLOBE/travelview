@@ -1,5 +1,5 @@
 # =============================================================================
-# COOLIFY DOCKERFILE - TRAVEL VIEW HOTEL BACKEND (@citystar/backend)
+# COOLIFY DOCKERFILE - TRAVEL VIEW HOTEL BACKEND (@travelview/backend)
 # Build context: repository root (/)
 # =============================================================================
 
@@ -19,13 +19,13 @@ COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 
 # Install dependencies for shared + backend workspaces (including devDeps for tsc/prisma)
-RUN npm ci --include=dev --workspace=@citystar/shared --workspace=@citystar/backend --include-workspace-root
+RUN npm ci --include=dev --workspace=@travelview/shared --workspace=@travelview/backend --include-workspace-root
 
 # Copy source code for shared and backend
 COPY shared ./shared
 COPY backend ./backend
 
-# Build @citystar/shared, generate Prisma client, and compile @citystar/backend
+# Build @travelview/shared, generate Prisma client, and compile @travelview/backend
 RUN npm run build:shared \
   && npm run prisma:generate \
   && npm run build:backend

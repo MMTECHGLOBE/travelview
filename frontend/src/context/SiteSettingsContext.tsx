@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_SITE_SETTINGS, SiteSettingsConfig, normalizeSiteSettings } from '@citystar/shared';
+import { DEFAULT_SITE_SETTINGS, SiteSettingsConfig, normalizeSiteSettings } from '@travelview/shared';
 import { fetchSiteSettings } from '@/lib/api';
 
 const SETTINGS_CACHE_KEY = 'tv_live_site_settings_v1';

@@ -16,7 +16,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { STAFF_ROLES } from '@citystar/shared';
+import { STAFF_ROLES } from '@travelview/shared';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { changeOwnPassword, updateOwnProfile } from '@/lib/api';

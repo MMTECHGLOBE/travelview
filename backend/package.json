@@ -1,5 +1,5 @@
 {
-  "name": "@citystar/backend",
+  "name": "@travelview/backend",
   "version": "2.0.0",
   "private": true,
   "description": "Travel View Hotel - Multi-Branch Enterprise REST API (Express + Prisma + Supabase Auth)",
@@ -15,7 +15,7 @@
     "prisma:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@citystar/shared": "*",
+    "@travelview/shared": "*",
     "@prisma/client": "^5.22.0",
     "@supabase/supabase-js": "^2.46.1",
     "@types/bcryptjs": "^2.4.6",

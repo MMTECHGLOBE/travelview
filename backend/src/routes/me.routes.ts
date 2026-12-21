@@ -7,7 +7,7 @@ import {
   MeResponse,
   StaffRole,
   updateOwnProfileSchema,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import { prisma } from '../config/prisma';
 import { authenticateJwt, attachStaffProfile, requireStaff } from '../middleware/auth.middleware';
 import { validateRequest } from '../middleware/validate.middleware';

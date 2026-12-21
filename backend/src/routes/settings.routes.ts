@@ -5,7 +5,7 @@ import {
   parseCategoryHref,
   updateSiteSettingsSchema,
   uploadBrandAssetSchema,
-} from '@citystar/shared';
+} from '@travelview/shared';
 import { prisma } from '../config/prisma';
 import { supabaseAdmin } from '../config/supabase';
 import {

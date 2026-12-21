@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { availabilityQuerySchema, uuidSchema } from '@citystar/shared';
+import { availabilityQuerySchema, uuidSchema } from '@travelview/shared';
 import { z } from 'zod';
 import { prisma } from '../config/prisma';
 import { validateRequest } from '../middleware/validate.middleware';
