@@ -148,8 +148,8 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-white text-[#1A1F24]">
       <PublicNavbar />
 
-      {/* 1. Full-Bleed Editorial Hero + Clean Reservation Bar */}
-      <section className="relative min-h-[520px] sm:min-h-[580px] flex flex-col justify-between bg-[#091E32] text-white overflow-visible">
+      {/* 1. Full-Bleed Architectural Hero + Reservation Bar */}
+      <section className="relative min-h-[580px] sm:min-h-[640px] flex flex-col justify-between bg-[#091E32] text-white overflow-visible">
         <div
           className={`absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${
             hydrated ? 'opacity-100' : 'opacity-0'
@@ -160,29 +160,30 @@ export default function HomePage() {
               : undefined
           }
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/75" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/75" />
 
-        <div className="relative max-w-6xl w-full mx-auto px-4 pt-16 pb-10 sm:pt-24 sm:pb-12 flex-1 flex flex-col justify-between gap-10">
-          <div className="text-center max-w-3xl mx-auto space-y-4">
-            <div className="text-[11px] uppercase tracking-[0.32em] text-white/80 font-medium">
+        <div className="relative max-w-6xl w-full mx-auto px-4 sm:px-6 pt-20 pb-10 sm:pt-28 sm:pb-12 flex-1 flex flex-col justify-between gap-12">
+          <div className="text-center max-w-3xl mx-auto space-y-5">
+            <div className="text-[11px] uppercase tracking-[0.34em] text-white/85 font-medium">
               {settings.heroBadge}
             </div>
-            <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal tracking-wide leading-tight text-white">
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal tracking-wide leading-[1.15] text-white">
               {settings.heroHeadline}
             </h1>
+            <div className="w-12 h-px bg-white/60 mx-auto" />
             <p className="text-xs sm:text-base text-white/85 max-w-xl mx-auto leading-relaxed font-light">
               {settings.heroSubheadline}
             </p>
           </div>
 
-          {/* Crisp White Reservation Bar */}
+          {/* Sharp Architectural White Reservation Bar */}
           <form
             onSubmit={handleSearch}
-            className="bg-white text-[#1A1F24] rounded-2xl p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative z-20 border border-black/5"
+            className="bg-white text-[#1A1F24] rounded-sm p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative z-20 border border-stone-200/70"
           >
             <div className="space-y-1 relative" ref={dropdownRef}>
-              <label className="text-[10px] uppercase tracking-wider text-slate-500 font-bold flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-[#166970]" /> Hotel Location
+              <label className="text-[10px] uppercase tracking-[0.18em] text-stone-500 font-semibold flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-[#091E32]" /> Hotel Location
               </label>
 
               <button
@@ -292,14 +293,24 @@ export default function HomePage() {
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-[#091E32] text-white font-bold text-xs uppercase tracking-wider hover:bg-[#166970] transition flex items-center justify-center gap-2 shadow-sm"
+                className="w-full min-h-[46px] rounded-sm bg-[#091E32] text-white font-semibold text-[11px] uppercase tracking-[0.2em] hover:bg-[#166970] transition flex items-center justify-center gap-2"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-3.5 h-3.5" />
                 <span>{settings.heroCtaText}</span>
               </button>
             </div>
           </form>
         </div>
+      </section>
+
+      {/* Editorial Welcome Note */}
+      <section className="max-w-3xl mx-auto px-4 py-14 sm:py-16 text-center space-y-3">
+        <div className="text-[10px] uppercase tracking-[0.3em] text-stone-500 font-semibold">
+          Travelview Hotels Services Limited • RC 8427184
+        </div>
+        <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#091E32] leading-snug">
+          Warm Northern Nigerian hospitality, designed for restful nights and seamless executive stays.
+        </h2>
       </section>
 
       {/* 2. Editorial 2x2 Full-Bleed Room & Events Grid */}
@@ -558,6 +569,42 @@ export default function HomePage() {
           )}
         </section>
       )}
+
+      {/* 7. Guest Assurances (Clean Editorial Strip) */}
+      <section className="border-t border-stone-200/80 bg-[#FAF8F5]">
+        <div className="max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {[
+            {
+              num: '01',
+              title: '24/7 Power & Fiber',
+              desc: 'Uninterrupted power supply and high-speed Wi-Fi across every guest room and hall.',
+            },
+            {
+              num: '02',
+              title: 'Direct Hotel Rates',
+              desc: 'Book directly with zero third-party agent markups or hidden commission fees.',
+            },
+            {
+              num: '03',
+              title: 'Flexible Reservations',
+              desc: 'Pay online via Paystack or reserve and settle directly at the reception desk.',
+            },
+            {
+              num: '04',
+              title: 'Inspected Clean Rooms',
+              desc: 'Every room is inspected by Housekeeping before Front Desk assigns your room key.',
+            },
+          ].map((item) => (
+            <div key={item.num} className="space-y-2">
+              <div className="text-[11px] font-serif tracking-[0.2em] text-[#166970]">
+                {item.num}
+              </div>
+              <div className="font-serif text-lg text-[#091E32]">{item.title}</div>
+              <p className="text-xs text-stone-600 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <PublicFooter />
     </div>

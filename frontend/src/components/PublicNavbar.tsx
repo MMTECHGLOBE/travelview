@@ -2,23 +2,21 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
-import { useTheme } from '@/context/ThemeContext';
 
 export function PublicNavbar() {
   const { user, staffProfile } = useAuth();
   const { settings } = useSiteSettings();
-  const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-brand-navy text-ink-inverse shadow-sm">
-      <div className="max-w-6xl mx-auto px-4 h-20 flex items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-3.5 min-w-0">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 text-[#091E32]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-3.5 min-w-0 group">
           {settings.logoUrl ? (
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white p-0.5 border border-white/25 flex items-center justify-center flex-shrink-0 shadow-md overflow-hidden">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-white border border-stone-200/80 flex items-center justify-center flex-shrink-0 overflow-hidden p-0.5">
               <img
                 src={settings.logoUrl}
                 alt={settings.websiteName}
@@ -26,68 +24,60 @@ export function PublicNavbar() {
               />
             </div>
           ) : (
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-white/25 flex items-center justify-center font-serif font-bold text-[#091E32] text-xl flex-shrink-0 shadow-md">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-lg flex-shrink-0">
               {settings.monogram || 'TV'}
             </div>
           )}
           <div className="min-w-0">
-            <div className="font-serif font-bold text-sm sm:text-base tracking-wide leading-none truncate uppercase text-ink-inverse">
+            <div className="font-serif font-semibold text-base sm:text-lg tracking-[0.12em] leading-none truncate uppercase text-[#091E32]">
               {settings.websiteName}
             </div>
-            <div className="text-[9px] uppercase tracking-[0.22em] text-ink-inverse/70 mt-1 truncate">
+            <div className="text-[9px] uppercase tracking-[0.26em] text-stone-500 mt-1.5 truncate">
               {settings.tagline}
             </div>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-ink-inverse/85">
-          <Link href="/" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
-            Our Hotels
+        <nav className="hidden md:flex items-center gap-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-600">
+          <Link href="/" className="hover:text-[#091E32] transition">
+            Home
           </Link>
-          <Link href="/branches/damaturu" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
+          <Link href="/branches/damaturu" className="hover:text-[#091E32] transition">
             Damaturu
           </Link>
-          <Link href="/branches/gombe" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
+          <Link href="/branches/gombe" className="hover:text-[#091E32] transition">
             Gombe
           </Link>
-          <Link href="/manage-booking" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition inline-flex items-center gap-1">
-            <Search className="w-3.5 h-3.5 text-brand-action" /> Manage Bookings
+          <Link href="/#business-events" className="hover:text-[#091E32] transition">
+            Events
+          </Link>
+          <Link href="/manage-booking" className="hover:text-[#091E32] transition">
+            Manage Booking
           </Link>
           {user && !staffProfile && (
-            <Link href="/my-bookings" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
-              My Bookings
+            <Link href="/my-bookings" className="hover:text-[#091E32] transition">
+              My Stays
             </Link>
           )}
         </nav>
 
-        {/* Actions + Theme Toggle */}
-        <div className="hidden md:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-            aria-label={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-            className="p-2 rounded-xl border border-white/20 text-ink-inverse/85 hover:text-ink-inverse hover:border-brand-action hover:bg-brand-navy-hover transition"
+        {/* Desktop Reserve CTA */}
+        <div className="hidden md:flex items-center">
+          <Link
+            href="/branches/damaturu"
+            className="px-5 py-2.5 border border-[#091E32] text-[#091E32] text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-[#091E32] hover:text-white transition"
           >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
+            Reserve a Room
+          </Link>
         </div>
 
-        {/* Mobile Controls */}
-        <div className="md:hidden flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-            className="p-2 rounded-xl border border-white/20 text-ink-inverse hover:bg-brand-navy-hover min-w-[42px] min-h-[42px] flex items-center justify-center"
-          >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
+        {/* Mobile Menu Button */}
+        <div className="md:hidden flex items-center">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="p-2 rounded-xl border border-white/20 text-ink-inverse hover:bg-brand-navy-hover min-w-[42px] min-h-[42px] flex items-center justify-center"
+            className="p-2.5 border border-stone-200 text-[#091E32] hover:bg-stone-50 min-w-[42px] min-h-[42px] flex items-center justify-center"
             aria-label="Toggle Menu"
           >
             {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -97,28 +87,29 @@ export function PublicNavbar() {
 
       {/* Mobile Drawer */}
       {open && (
-        <div className="md:hidden border-t border-white/10 bg-brand-navy-hover px-4 py-4 space-y-2 animate-dropdown-reveal">
+        <div className="md:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-1">
           {[
-            { label: 'All Branches', href: '/' },
+            { label: 'Home', href: '/' },
             { label: 'Damaturu Branch', href: '/branches/damaturu' },
             { label: 'Gombe Branch', href: '/branches/gombe' },
-            { label: 'Manage Bookings', href: '/manage-booking' },
+            { label: 'Business & Events', href: '/#business-events' },
+            { label: 'Manage Booking', href: '/manage-booking' },
           ].map((item) => (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
-              className="block px-3.5 py-3 rounded-xl text-sm font-medium text-ink-inverse/90 hover:bg-brand-navy"
+              className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#091E32] hover:bg-stone-50 border-b border-stone-100 last:border-b-0"
             >
               {item.label}
             </Link>
           ))}
           {user && !staffProfile && (
-            <div className="pt-2 border-t border-white/10">
+            <div className="pt-2">
               <Link
                 href="/my-bookings"
                 onClick={() => setOpen(false)}
-                className="block w-full py-3 text-center rounded-xl bg-brand-action text-ink-inverse text-xs font-bold"
+                className="block w-full py-3 text-center bg-[#091E32] text-white text-xs font-semibold uppercase tracking-[0.18em]"
               >
                 View My Bookings
               </Link>

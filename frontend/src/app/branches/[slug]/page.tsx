@@ -61,105 +61,107 @@ function BranchDetailContent() {
   }, [slug, loadBranchAndAvailability]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-canvas text-ink-primary">
+    <div className="min-h-screen flex flex-col bg-white text-[#1A1F24]">
       <PublicNavbar />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
+      {/* Full-Width Branch Editorial Hero */}
+      <section className="relative bg-[#091E32] text-white">
+        <div
+          className="h-64 sm:h-80 bg-cover bg-center relative"
+          style={{ backgroundImage: `url('${branch?.heroImage || '/hero-main.jpg'}')` }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
+          <div className="relative max-w-6xl mx-auto h-full px-4 sm:px-6 flex flex-col justify-end pb-8">
+            <div className="text-[10px] uppercase tracking-[0.28em] text-white/80 font-semibold">
+              {branch?.state || 'Nigeria'}
+            </div>
+            <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-wide mt-1">
+              {branch?.name || `${slug.charAt(0).toUpperCase() + slug.slice(1)} Branch`}
+            </h1>
+            {branch && (
+              <div className="flex flex-wrap gap-5 mt-3 text-xs text-white/85">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" /> {branch.address}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5" /> {branch.phone}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
         {error && (
-          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+          <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Branch Banner + Filter Bar */}
-        <section className="relative rounded-3xl border border-surface-border bg-surface-card shadow-md">
-          <div
-            className="h-56 sm:h-64 bg-cover bg-center rounded-t-3xl overflow-hidden"
-            style={{ backgroundImage: `url('${branch?.heroImage || '/hero-main.jpg'}')` }}
-          >
-            <div className="w-full h-full bg-gradient-to-t from-brand-navy via-brand-navy/60 to-transparent flex flex-col justify-end p-5 sm:p-8 text-ink-inverse">
-              <span className="inline-block w-fit px-3 py-1 rounded-full bg-brand-gold-subtle text-brand-gold text-[10px] font-bold uppercase tracking-[0.2em]">
-                {branch?.state || 'Nigeria'}
-              </span>
-              <h1 className="font-serif text-2xl sm:text-4xl font-bold mt-2">
-                {branch?.name || `${slug.charAt(0).toUpperCase() + slug.slice(1)} Branch`}
-              </h1>
-              {branch && (
-                <div className="flex flex-wrap gap-4 mt-2 text-xs text-ink-inverse/90">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-brand-action" /> {branch.address}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-brand-action" /> {branch.phone}
-                  </span>
-                </div>
-              )}
-            </div>
+        {/* Clean Availability Filter Bar */}
+        <section className="bg-[#FAF8F5] border border-stone-200 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+          <div className="sm:col-span-2">
+            <LuxuryDateRangePicker
+              checkIn={checkIn}
+              checkOut={checkOut}
+              onChange={(nextIn, nextOut) => {
+                setCheckIn(nextIn);
+                setCheckOut(nextOut);
+              }}
+            />
           </div>
 
-          <div className="p-4 sm:p-6 border-t border-surface-border grid grid-cols-1 sm:grid-cols-4 gap-3 bg-surface-card rounded-b-3xl">
-            <div className="sm:col-span-2">
-              <LuxuryDateRangePicker
-                checkIn={checkIn}
-                checkOut={checkOut}
-                onChange={(nextIn, nextOut) => {
-                  setCheckIn(nextIn);
-                  setCheckOut(nextOut);
-                }}
-              />
-            </div>
+          <div className="space-y-1">
+            <label className="text-[10px] uppercase tracking-[0.18em] text-stone-500 font-semibold flex items-center gap-1">
+              <Users className="w-3 h-3 text-[#091E32]" /> Guests
+            </label>
+            <select
+              value={guests}
+              onChange={(e) => setGuests(Number(e.target.value))}
+              className="w-full min-h-[46px] bg-white border border-stone-200 px-3 text-sm font-semibold text-[#091E32] focus:outline-none focus:border-[#091E32]"
+            >
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n} value={n}>
+                  {n} Guest{n > 1 ? 's' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <div className="space-y-1">
-              <label className="text-[10px] uppercase tracking-wider text-ink-muted font-bold flex items-center gap-1">
-                <Users className="w-3 h-3 text-brand-action" /> Guests
-              </label>
-              <select
-                value={guests}
-                onChange={(e) => setGuests(Number(e.target.value))}
-                className="w-full min-h-[46px] rounded-xl bg-surface-canvas border border-surface-border px-3 text-sm font-semibold text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
-              >
-                {[1, 2, 3, 4].map((n) => (
-                  <option key={n} value={n}>
-                    {n} Guest{n > 1 ? 's' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-end">
-              <button
-                type="button"
-                onClick={loadBranchAndAvailability}
-                className="w-full min-h-[46px] rounded-xl bg-brand-action text-ink-inverse font-bold text-xs uppercase tracking-wider hover:bg-brand-action-hover transition shadow-sm"
-              >
-                Check Rooms
-              </button>
-            </div>
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={loadBranchAndAvailability}
+              className="w-full min-h-[46px] bg-[#091E32] text-white font-semibold text-[11px] uppercase tracking-[0.2em] hover:bg-[#166970] transition"
+            >
+              Check Rooms
+            </button>
           </div>
         </section>
 
         {/* Room Categories Grid */}
         <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-surface-border pb-3">
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink-primary">
-              Available Room Types
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-stone-200 pb-4">
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-wide uppercase text-[#091E32]">
+              Available Room Categories
             </h2>
-            <span className="text-xs text-ink-muted">
-              Your room number will be given to you at reception when you arrive
+            <span className="text-xs text-stone-500">
+              Your physical room number is assigned at reception upon arrival
             </span>
           </div>
 
           {loading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-brand-action text-sm font-medium">
+            <div className="py-12 flex items-center justify-center gap-2 text-[#166970] text-sm font-medium">
               <Loader2 className="w-5 h-5 animate-spin" /> Checking available rooms...
             </div>
           ) : categories.length === 0 ? (
-            <div className="rounded-2xl bg-surface-card border border-surface-border p-8 text-center text-sm text-ink-muted">
+            <div className="bg-[#FAF8F5] border border-stone-200 p-8 text-center text-sm text-stone-600">
               No rooms fit {guests} guest(s) at this hotel.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {categories.map((cat) => {
                 const coverImage = resolveCategoryGalleryImages({
                   branchSlug: slug,
@@ -172,67 +174,63 @@ function BranchDetailContent() {
                 return (
                 <div
                   key={cat.id}
-                  className="rounded-2xl overflow-hidden bg-surface-card border border-surface-border flex flex-col justify-between shadow-sm hover:border-brand-action hover:shadow-lg transition-all duration-300"
+                  className="group bg-white border border-stone-200 flex flex-col justify-between hover:border-[#091E32] transition"
                 >
                   <div>
-                    <div
-                      className="h-44 bg-cover bg-center relative"
-                      style={{
-                        backgroundImage: `url('${coverImage}')`,
-                      }}
+                    <Link
+                      href={`/branches/${slug}/rooms/${cat.slug}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`}
+                      className="block h-56 overflow-hidden relative bg-stone-100"
                     >
+                      <img
+                        src={coverImage}
+                        alt={cat.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                      />
                       <span
-                        className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-sm ${
+                        className={`absolute top-3 right-3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${
                           cat.isAvailable
-                            ? 'bg-brand-action text-ink-inverse'
-                            : 'bg-red-600 text-ink-inverse'
+                            ? 'bg-white/95 text-[#091E32]'
+                            : 'bg-red-700 text-white'
                         }`}
                       >
                         {cat.isAvailable
-                          ? `${cat.availableCount} room${cat.availableCount > 1 ? 's' : ''} left`
-                          : 'Fully booked for these dates'}
+                          ? `${cat.availableCount} left`
+                          : 'Sold Out'}
                       </span>
-                    </div>
+                    </Link>
 
-                    <div className="p-5 space-y-2.5">
+                    <div className="p-5 space-y-3">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-serif text-lg font-bold text-ink-primary">{cat.name}</h3>
+                        <h3 className="font-serif text-xl text-[#091E32]">{cat.name}</h3>
                         <div className="text-right flex-shrink-0">
-                          <div className="text-base font-bold text-ink-primary">
+                          <div className="text-base font-semibold text-[#091E32]">
                             {formatNaira(cat.basePricePerNight)}
                           </div>
-                          <div className="text-[10px] text-ink-muted">per night</div>
+                          <div className="text-[10px] uppercase tracking-wider text-stone-500">per night</div>
                         </div>
                       </div>
 
-                      <p className="text-xs text-ink-muted leading-relaxed line-clamp-2">
+                      <p className="text-xs text-stone-600 leading-relaxed line-clamp-2">
                         {cat.description}
                       </p>
 
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {cat.amenities.slice(0, 4).map((am) => (
-                          <span
-                            key={am}
-                            className="px-2 py-0.5 rounded-md bg-surface-canvas border border-surface-border text-[10px] font-medium text-ink-primary"
-                          >
-                            {am}
-                          </span>
-                        ))}
+                      <div className="text-[11px] text-stone-500 pt-1">
+                        {cat.amenities.slice(0, 4).join(' • ')}
                       </div>
                     </div>
                   </div>
 
-                  <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-3 border-t border-surface-border/60">
-                    <span className="text-[11px] text-ink-muted inline-flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-brand-action" /> Up to {cat.maxGuests} guests
+                  <div className="px-5 py-4 flex items-center justify-between gap-3 border-t border-stone-100">
+                    <span className="text-[11px] text-stone-500 inline-flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-[#166970]" /> Up to {cat.maxGuests} guests
                     </span>
 
                     <Link
                       href={`/branches/${slug}/rooms/${cat.slug}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`}
-                      className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.15em] transition ${
                         cat.isAvailable
-                          ? 'bg-brand-action text-ink-inverse hover:bg-brand-action-hover shadow-sm'
-                          : 'bg-surface-canvas text-ink-muted border border-surface-border hover:border-brand-action hover:text-brand-action'
+                          ? 'bg-[#091E32] text-white hover:bg-[#166970]'
+                          : 'border border-stone-300 text-stone-600 hover:border-[#091E32] hover:text-[#091E32]'
                       }`}
                     >
                       <span>{cat.isAvailable ? 'Book Now' : 'Other Dates'}</span>
