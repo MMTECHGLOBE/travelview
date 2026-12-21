@@ -226,6 +226,68 @@ class NotificationService {
       return false;
     }
   }
+
+  public async sendPasswordResetEmail(payload: {
+    email: string;
+    fullName: string;
+    resetUrl: string;
+  }): Promise<boolean> {
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Your Password — Travel View Hotels</title>
+</head>
+<body style="margin:0;padding:24px 12px;background:#FAF8F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#091E32;">
+  <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E6E2DA;">
+    <div style="background:#091E32;padding:28px 24px;text-align:center;border-bottom:3px solid #166970;">
+      <div style="color:#EAF3F3;font-size:11px;letter-spacing:3px;font-weight:700;text-transform:uppercase;">Travel View Hotels</div>
+      <h1 style="margin:8px 0 0;color:#FFFFFF;font-size:22px;font-weight:700;">Password Reset Request</h1>
+    </div>
+    <div style="padding:26px;">
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.6;">
+        Hello <strong>${payload.fullName}</strong>,
+      </p>
+      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;">
+        We received a request to reset your Travel View Hotels portal password. Click the button below to choose a new password.
+      </p>
+      <div style="text-align:center;margin:26px 0;">
+        <a href="${payload.resetUrl}" style="display:inline-block;padding:14px 28px;background:#166970;color:#FFFFFF;text-decoration:none;border-radius:12px;font-weight:700;font-size:14px;">
+          Reset My Password
+        </a>
+      </div>
+      <p style="margin:0;font-size:12px;color:#64748B;line-height:1.5;">
+        This link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.<br/>
+        <span style="word-break:break-all;color:#091E32;">${payload.resetUrl}</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    if (!this.resend) {
+      console.log(`[NotificationService:PasswordReset:Simulated] To=${payload.email} | URL=${payload.resetUrl}`);
+      return false;
+    }
+
+    try {
+      const { error } = await this.resend.emails.send({
+        from: env.EMAIL_FROM,
+        to: payload.email,
+        subject: 'Reset Your Travel View Hotels Portal Password',
+        html,
+      });
+      if (error) {
+        console.error('[NotificationService:Resend:PasswordReset] Error:', error);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error('[NotificationService:Resend:PasswordReset] Failed:', err);
+      return false;
+    }
+  }
 }
 
 export const notificationService = new NotificationService();

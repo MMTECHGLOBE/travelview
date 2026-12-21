@@ -164,6 +164,23 @@ export function acceptStaffInvite(
   });
 }
 
+export function requestPasswordReset(email: string): Promise<{ message: string }> {
+  return apiRequest('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export function confirmPasswordReset(
+  token: string,
+  password: string
+): Promise<{ token: string; me: MeResponse }> {
+  return apiRequest('/api/auth/reset-password', {
+    method: 'POST',
+    body: { token, password },
+  });
+}
+
 export function fetchMe(token?: string): Promise<MeResponse> {
   return apiRequest<MeResponse>('/api/me', { token, requireAuth: true });
 }
