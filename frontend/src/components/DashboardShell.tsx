@@ -454,12 +454,6 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2.5 flex-shrink-0">
-            <span className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#F2F7F5] dark:bg-[#113036] text-[#134738] dark:text-[#A4D4C3] border border-[#D4E6DF] dark:border-[#1E4D3E]">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              {staffProfile.branch
-                ? `${staffProfile.branch.name} (${staffProfile.branch.state})`
-                : 'Global HQ Clearance'}
-            </span>
             <Link
               href="/dashboard/profile"
               title="My Profile"

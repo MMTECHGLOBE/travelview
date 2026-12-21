@@ -14,7 +14,6 @@ import {
 import {
   BedDouble,
   Building2,
-  Calendar,
   ExternalLink,
   Loader2,
   PlusCircle,
@@ -63,15 +62,6 @@ function getGreeting(): string {
   if (hour < 12) return 'Good morning';
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
-}
-
-function getFormattedToday(): string {
-  return new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
 }
 
 function isoDateOffset(days: number): string {
@@ -294,15 +284,14 @@ export default function CorporateDashboardPage() {
   };
 
   const maxRevenue = Math.max(1, ...(overview?.branches.map((b) => b.revenue) ?? [1]));
-  const firstName = useMemo(
-    () => (staffProfile?.fullName?.trim() || 'Executive').split(' ')[0],
+  const signedInName = useMemo(
+    () => staffProfile?.fullName?.trim() || 'Executive',
     [staffProfile?.fullName]
   );
 
   return (
     <DashboardShell
-      title="Corporate HQ Control Center"
-      subtitle="Abuja Headquarters • Multi-Branch Revenue, Branch Builder & Staff RBAC"
+      title="MBG CORPORATE GROUP HQ"
       allowedRoles={['super_admin', 'corporate_viewer']}
     >
       {/* Executive Welcome & Date Filter Banner */}
@@ -318,17 +307,13 @@ export default function CorporateDashboardPage() {
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 Live Operations · {overview?.summary.totalBranches ?? 0} Active Properties
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-white/75">
-                <Calendar className="w-3.5 h-3.5 text-[#C5A059]" />
-                {getFormattedToday()}
-              </span>
             </div>
 
             <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-white">
-              {getGreeting()}, {firstName}
+              {getGreeting()}, {signedInName}
             </h2>
             <p className="text-xs sm:text-sm text-[#B8D2C8]">
-              {settings.websiteName} &mdash; Executive Portfolio Command &amp; Multi-Branch Oversight
+              {settings.websiteName}
             </p>
           </div>
 
@@ -492,11 +477,8 @@ export default function CorporateDashboardPage() {
             </div>
             <div>
               <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Branch Revenue &amp; Occupancy Comparison
+                Branch Revenue and Comparison
               </h2>
-              <p className="text-[11px] text-ink-muted">
-                Live financial and room-readiness performance per hotel property
-              </p>
             </div>
           </div>
         </div>
