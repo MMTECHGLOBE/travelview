@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Banknote, CreditCard, Download, Landmark, Loader2, Receipt, Smartphone } from 'lucide-react';
+import { Banknote, CreditCard, Download, Landmark, Loader2, Receipt, Search, Smartphone } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
@@ -25,6 +25,7 @@ export default function AccountsDashboardPage() {
   const { settings } = useSiteSettings();
   const [ledger, setLedger] = useState<AccountsLedgerResponse | null>(null);
   const [methodFilter, setMethodFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
   const loadLedger = useCallback(async () => {
@@ -159,16 +160,37 @@ export default function AccountsDashboardPage() {
 
       {/* Ledger Table */}
       <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
-        <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-surface-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Receipt className="w-4 h-4 text-[#144537] dark:text-[#8DD3BC]" />
             <h2 className="font-serif text-base font-semibold text-ink-primary">
               Recent Payments
             </h2>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
-            {ledger?.transactions.length ?? 0} payments
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search guest or booking code..."
+                className="pl-8 pr-3 py-1.5 rounded-xl bg-surface-canvas border border-surface-border text-xs text-ink-primary placeholder:text-ink-muted/70 focus:outline-none focus:border-[#1B5A48]"
+              />
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
+              {(ledger?.transactions ?? []).filter((tx) => {
+                if (!searchQuery.trim()) return true;
+                const q = searchQuery.toLowerCase();
+                return (
+                  tx.booking.bookingRef.toLowerCase().includes(q) ||
+                  tx.booking.guestName.toLowerCase().includes(q) ||
+                  tx.reference.toLowerCase().includes(q)
+                );
+              }).length}{' '}
+              payments
+            </span>
+          </div>
         </div>
 
         {loading ? (
@@ -189,14 +211,32 @@ export default function AccountsDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
-                {(ledger?.transactions ?? []).length === 0 ? (
+                {(ledger?.transactions ?? []).filter((tx) => {
+                  if (!searchQuery.trim()) return true;
+                  const q = searchQuery.toLowerCase();
+                  return (
+                    tx.booking.bookingRef.toLowerCase().includes(q) ||
+                    tx.booking.guestName.toLowerCase().includes(q) ||
+                    tx.reference.toLowerCase().includes(q)
+                  );
+                }).length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-ink-muted">
                       No payments found for this filter.
                     </td>
                   </tr>
                 ) : (
-                  (ledger?.transactions ?? []).map((tx) => (
+                  (ledger?.transactions ?? [])
+                    .filter((tx) => {
+                      if (!searchQuery.trim()) return true;
+                      const q = searchQuery.toLowerCase();
+                      return (
+                        tx.booking.bookingRef.toLowerCase().includes(q) ||
+                        tx.booking.guestName.toLowerCase().includes(q) ||
+                        tx.reference.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((tx) => (
                     <tr key={tx.id} className="hover:bg-surface-canvas/60 transition">
                       <td className="px-6 py-3.5">
                         <div className="font-mono font-semibold text-ink-primary">

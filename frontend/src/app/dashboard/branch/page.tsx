@@ -147,6 +147,18 @@ function BranchManagerContent() {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [savingPhotos, setSavingPhotos] = useState(false);
 
+  // Inline category editor state (replaces window.prompt)
+  const [editCatId, setEditCatId] = useState<string | null>(null);
+  const [editCatName, setEditCatName] = useState('');
+  const [editCatRate, setEditCatRate] = useState('');
+  const [editCatGuests, setEditCatGuests] = useState('2');
+  const [savingCat, setSavingCat] = useState(false);
+
+  // Maintenance modal state (replaces window.prompt)
+  const [maintRoom, setMaintRoom] = useState<OpsCategoryWithRooms['rooms'][number] | null>(null);
+  const [maintReason, setMaintReason] = useState('AC / Plumbing service');
+  const [savingMaint, setSavingMaint] = useState(false);
+
   const loadBranchWorkspace = useCallback(async () => {
     if (!selectedBranchId) return;
     try {
@@ -248,17 +260,40 @@ function BranchManagerContent() {
     }
   };
 
-  const handleQuickRateUpdate = async (cat: OpsCategoryWithRooms) => {
-    const input = window.prompt(`Enter new nightly rate (₦) for ${cat.name}:`, String(cat.basePricePerNight));
-    if (!input) return;
-    const rate = Number(input);
-    if (Number.isNaN(rate) || rate <= 0) return;
+  const openCategoryEditor = (cat: OpsCategoryWithRooms) => {
+    if (editCatId === cat.id) {
+      setEditCatId(null);
+      return;
+    }
+    setEditCatId(cat.id);
+    setEditCatName(cat.name);
+    setEditCatRate(String(cat.basePricePerNight));
+    setEditCatGuests(String(cat.maxGuests));
+  };
+
+  const handleSaveCategoryDetails = async (cat: OpsCategoryWithRooms) => {
+    const rate = Number(editCatRate);
+    const maxGuests = Number(editCatGuests);
+    if (!editCatName.trim() || Number.isNaN(rate) || rate <= 0) {
+      setFeedback({ type: 'err', text: 'Enter a valid room name and nightly rate.' });
+      return;
+    }
+    setSavingCat(true);
+    setFeedback(null);
     try {
-      await updateOpsCategory(cat.id, { branchId: selectedBranchId, basePricePerNight: rate });
-      setFeedback({ type: 'ok', text: `Updated ${cat.name} price to ${formatNaira(rate)} per night.` });
+      await updateOpsCategory(cat.id, {
+        branchId: selectedBranchId,
+        name: editCatName.trim(),
+        basePricePerNight: rate,
+        maxGuests: Number.isNaN(maxGuests) || maxGuests < 1 ? cat.maxGuests : maxGuests,
+      });
+      setFeedback({ type: 'ok', text: `Updated ${editCatName.trim()} (${formatNaira(rate)}/night).` });
+      setEditCatId(null);
       await loadBranchWorkspace();
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Rate update failed.' });
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Update failed.' });
+    } finally {
+      setSavingCat(false);
     }
   };
 
@@ -286,24 +321,46 @@ function BranchManagerContent() {
     room: OpsCategoryWithRooms['rooms'][number]
   ) => {
     const turningOn = room.status !== 'MAINTENANCE';
-    const reason = turningOn
-      ? window.prompt(`Maintenance reason for Room ${room.roomNumber}:`, 'AC / Plumbing service') || 'Maintenance'
-      : undefined;
+    if (turningOn) {
+      setMaintRoom(room);
+      setMaintReason('AC / Plumbing service');
+      return;
+    }
     try {
       await toggleRoomMaintenance(room.id, {
         branchId: selectedBranchId,
-        maintenance: turningOn,
-        maintenanceReason: reason,
+        maintenance: false,
       });
       setFeedback({
         type: 'ok',
-        text: turningOn
-          ? `Room ${room.roomNumber} is now under repair and hidden from online bookings.`
-          : `Room ${room.roomNumber} is now open and ready for guests.`,
+        text: `Room ${room.roomNumber} is now open and ready for guests.`,
       });
       await loadBranchWorkspace();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Toggle failed.' });
+    }
+  };
+
+  const handleConfirmMaintenance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!maintRoom) return;
+    setSavingMaint(true);
+    try {
+      await toggleRoomMaintenance(maintRoom.id, {
+        branchId: selectedBranchId,
+        maintenance: true,
+        maintenanceReason: maintReason.trim() || 'Maintenance',
+      });
+      setFeedback({
+        type: 'ok',
+        text: `Room ${maintRoom.roomNumber} is now under repair and hidden from online bookings.`,
+      });
+      setMaintRoom(null);
+      await loadBranchWorkspace();
+    } catch (err) {
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Toggle failed.' });
+    } finally {
+      setSavingMaint(false);
     }
   };
 
@@ -548,13 +605,63 @@ function BranchManagerContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickRateUpdate(cat)}
+                  onClick={() => openCategoryEditor(cat)}
                   className="px-3 py-1.5 rounded-lg border border-surface-border text-xs font-semibold text-brand-action hover:border-brand-action hover:bg-brand-action-subtle transition"
                 >
-                  Change Price
+                  Edit Price &amp; Name
                 </button>
               </div>
             </div>
+
+            {editCatId === cat.id && (
+              <div className="p-4 rounded-xl bg-surface-canvas border border-surface-border space-y-3">
+                <div className="text-xs font-bold text-ink-primary">Edit {cat.name}</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    value={editCatName}
+                    onChange={(e) => setEditCatName(e.target.value)}
+                    placeholder="Room Type Name"
+                    className={INPUT_CLASS}
+                  />
+                  <input
+                    type="number"
+                    min={1000}
+                    value={editCatRate}
+                    onChange={(e) => setEditCatRate(e.target.value)}
+                    placeholder="Nightly Rate (₦)"
+                    className={INPUT_CLASS}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={editCatGuests}
+                    onChange={(e) => setEditCatGuests(e.target.value)}
+                    placeholder="Max Guests"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditCatId(null)}
+                    className="px-3 py-1.5 rounded-lg border border-surface-border text-xs font-semibold text-ink-muted hover:text-ink-primary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingCat}
+                    onClick={() => handleSaveCategoryDetails(cat)}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover disabled:opacity-50"
+                  >
+                    {savingCat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>Save Changes</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {photoCatId === cat.id && (
               <div className="p-4 rounded-xl bg-surface-canvas border border-surface-border space-y-3">
@@ -793,6 +900,68 @@ function BranchManagerContent() {
           ))}
         </div>
       </section>
+
+      {maintRoom && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleConfirmMaintenance}
+            className="w-full max-w-md bg-surface-card border border-surface-border rounded-2xl p-6 shadow-2xl space-y-4"
+          >
+            <div>
+              <h3 className="font-serif text-lg font-bold text-ink-primary">
+                Mark Room {maintRoom.roomNumber} Under Repair
+              </h3>
+              <p className="text-xs text-ink-muted mt-1">
+                This room will be hidden from online bookings until you reopen it.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {['AC Service', 'Plumbing', 'Electrical', 'Painting & Deep Clean'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setMaintReason(preset)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                    maintReason === preset
+                      ? 'bg-brand-action text-ink-inverse border-brand-action'
+                      : 'bg-surface-canvas border-surface-border text-ink-muted hover:border-brand-action'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <input
+              type="text"
+              required
+              value={maintReason}
+              onChange={(e) => setMaintReason(e.target.value)}
+              placeholder="Reason for repair..."
+              className={`w-full ${INPUT_CLASS}`}
+            />
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setMaintRoom(null)}
+                className="px-4 py-2 rounded-xl border border-surface-border text-xs font-semibold text-ink-muted hover:text-ink-primary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingMaint}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-50"
+              >
+                {savingMaint ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
+                <span>Confirm Under Repair</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </DashboardShell>
   );
 }
