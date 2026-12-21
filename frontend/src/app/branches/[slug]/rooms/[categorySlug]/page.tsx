@@ -26,7 +26,7 @@ import {
   fetchAvailabilityCalendar,
   fetchBranchBySlug,
 } from '@/lib/api';
-import { formatNaira } from '@/lib/utils';
+import { formatNaira, formatPaymentMethod } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { PublicNavbar } from '@/components/PublicNavbar';
@@ -98,7 +98,7 @@ function RoomCategoryCheckoutContent() {
         setSoldOutSet(new Set(cal.soldOutDates));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load room category.');
+      setError(err instanceof Error ? err.message : 'Could not load room details. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -153,7 +153,7 @@ function RoomCategoryCheckoutContent() {
 
       setConfirmedBooking(res.booking);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Reservation failed. Please try again.');
+      setError(err instanceof Error ? err.message : 'Could not complete your booking. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -173,26 +173,26 @@ function RoomCategoryCheckoutContent() {
 
         {loading ? (
           <div className="py-16 flex items-center justify-center gap-2 text-brand-action text-sm font-medium">
-            <Loader2 className="w-5 h-5 animate-spin" /> Loading suite category...
+            <Loader2 className="w-5 h-5 animate-spin" /> Loading room details...
           </div>
         ) : !category || !branch ? (
           <div className="rounded-2xl bg-surface-card border border-surface-border p-8 text-center text-sm text-ink-muted">
-            Room category not found.
+            We could not find this room.
           </div>
         ) : confirmedBooking ? (
           <div className="max-w-xl mx-auto rounded-3xl bg-surface-card border border-brand-action/40 p-6 sm:p-8 space-y-5 text-center shadow-lg">
             <CheckCircle2 className="w-12 h-12 text-brand-action mx-auto" />
             <div className="space-y-1">
               <h1 className="font-serif text-2xl font-bold text-ink-primary">
-                Reservation Confirmed!
+                Your Room is Booked!
               </h1>
               <p className="text-xs text-ink-muted">
-                Present this booking reference at {branch.name} Front Desk for physical room assignment.
+                Show this booking code at the {branch.name} reception desk when you arrive.
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-brand-action-subtle border border-dashed border-brand-action">
               <div className="text-[10px] uppercase tracking-[0.2em] text-brand-action font-bold">
-                Booking Reference
+                Booking Code
               </div>
               <div className="font-mono text-2xl sm:text-3xl font-black text-ink-primary tracking-widest mt-1">
                 {confirmedBooking.bookingRef}
@@ -200,7 +200,7 @@ function RoomCategoryCheckoutContent() {
             </div>
             <div className="text-xs text-left space-y-2 border-t border-surface-border pt-4">
               <div className="flex justify-between">
-                <span className="text-ink-muted">Category</span>
+                <span className="text-ink-muted">Room Type</span>
                 <span className="font-semibold text-ink-primary">{category.name}</span>
               </div>
               <div className="flex justify-between">
@@ -211,10 +211,12 @@ function RoomCategoryCheckoutContent() {
               </div>
               <div className="flex justify-between">
                 <span className="text-ink-muted">Payment Method</span>
-                <span className="font-semibold text-ink-primary">{confirmedBooking.paymentMethod}</span>
+                <span className="font-semibold text-ink-primary">
+                  {formatPaymentMethod(confirmedBooking.paymentMethod)}
+                </span>
               </div>
               <div className="flex justify-between text-sm font-bold text-ink-primary pt-2 border-t border-surface-border">
-                <span>Total Amount</span>
+                <span>Total Price</span>
                 <span>{formatNaira(confirmedBooking.totalAmount)}</span>
               </div>
             </div>
@@ -229,7 +231,7 @@ function RoomCategoryCheckoutContent() {
                 href={`/branches/${slug}`}
                 className="flex-1 py-3 rounded-xl border border-surface-border text-xs font-semibold text-ink-primary hover:border-brand-action transition"
               >
-                Back to Branch
+                Back to Hotel
               </Link>
             </div>
           </div>
@@ -389,7 +391,7 @@ function RoomCategoryCheckoutContent() {
 
                   <div className="flex flex-wrap items-center gap-4 text-xs text-ink-primary">
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Users className="w-4 h-4 text-brand-action" /> Max {category.maxGuests} Guests
+                      <Users className="w-4 h-4 text-brand-action" /> Up to {category.maxGuests} Guests
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
@@ -399,14 +401,14 @@ function RoomCategoryCheckoutContent() {
                       }`}
                     >
                       {category.isAvailable
-                        ? `${category.availableCount} rooms left for selected dates`
-                        : 'Sold Out for selected dates'}
+                        ? `${category.availableCount} room${category.availableCount === 1 ? '' : 's'} available for these dates`
+                        : 'Fully booked for these dates'}
                     </span>
                   </div>
 
                   <div className="pt-3 border-t border-surface-border">
                     <div className="text-[11px] uppercase tracking-wider text-ink-muted font-bold mb-2">
-                      Included Amenities
+                      What&apos;s in This Room
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {category.amenities.map((am) => (
@@ -426,10 +428,10 @@ function RoomCategoryCheckoutContent() {
               <div className="rounded-2xl bg-surface-card border border-surface-border p-5 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between">
                   <h2 className="font-bold text-sm text-ink-primary flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-brand-action" /> Live 30-Day Availability
+                    <Calendar className="w-4 h-4 text-brand-action" /> Available Dates (Next 30 Days)
                   </h2>
                   <span className="text-[11px] text-ink-muted">
-                    Tap an available date to set check-in
+                    Tap any open date to pick your check-in day
                   </span>
                 </div>
                 <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
@@ -474,7 +476,7 @@ function RoomCategoryCheckoutContent() {
               >
                 <div className="flex items-center justify-between border-b border-surface-border pb-3">
                   <h2 className="font-serif text-xl font-bold text-ink-primary">
-                    Reserve {category.name}
+                    Book {category.name}
                   </h2>
                   <ShieldCheck className="w-5 h-5 text-brand-action" />
                 </div>
@@ -503,7 +505,7 @@ function RoomCategoryCheckoutContent() {
                     required
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Guest Full Name"
+                    placeholder="Your Full Name"
                     className="w-full rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-2.5 text-sm text-ink-primary placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
                   />
                   <input
@@ -511,7 +513,7 @@ function RoomCategoryCheckoutContent() {
                     required
                     value={guestEmail}
                     onChange={(e) => setGuestEmail(e.target.value)}
-                    placeholder="Email Address (for booking receipt)"
+                    placeholder="Your Email Address (for your receipt)"
                     className="w-full rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-2.5 text-sm text-ink-primary placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -551,7 +553,7 @@ function RoomCategoryCheckoutContent() {
                       <CreditCard className="w-4 h-4 text-brand-action mb-1" />
                       <div>Pay Online</div>
                       <div className="text-[10px] text-ink-muted font-normal">
-                        Paystack (10-min hold)
+                        Card, transfer, or USSD
                       </div>
                     </button>
                     {branch.policies?.allowPayAtHotel !== false && (
@@ -567,7 +569,7 @@ function RoomCategoryCheckoutContent() {
                         <CheckCircle2 className="w-4 h-4 text-brand-action mb-1" />
                         <div>Pay at Hotel</div>
                         <div className="text-[10px] text-ink-muted font-normal">
-                          Cash / POS on arrival
+                          Cash or POS when you arrive
                         </div>
                       </button>
                     )}
@@ -584,7 +586,7 @@ function RoomCategoryCheckoutContent() {
                     <span className="font-semibold text-ink-primary">{formatNaira(totalAmount)}</span>
                   </div>
                   <div className="flex justify-between font-bold text-sm text-ink-primary pt-1.5 border-t border-surface-border">
-                    <span>Total Due</span>
+                    <span>Total Price</span>
                     <span>{formatNaira(totalAmount)}</span>
                   </div>
                 </div>
@@ -596,15 +598,15 @@ function RoomCategoryCheckoutContent() {
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Locking Inventory...
+                      <Loader2 className="w-4 h-4 animate-spin" /> Booking your room...
                     </>
                   ) : !category.isAvailable ? (
-                    <span>Sold Out for Selected Dates</span>
+                    <span>Fully Booked for These Dates</span>
                   ) : (
                     <span>
                       {paymentMethod === 'PAYSTACK'
-                        ? 'Proceed to Paystack Checkout'
-                        : 'Confirm Pay-at-Hotel Reservation'}
+                        ? 'Pay Online Now'
+                        : 'Confirm Booking (Pay at Hotel)'}
                     </span>
                   )}
                 </button>

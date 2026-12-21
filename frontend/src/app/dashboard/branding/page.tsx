@@ -458,7 +458,7 @@ export default function WebsiteBrandCmsPage() {
       setSettingsState(saved);
       setFeedback({
         type: 'ok',
-        text: 'All website brand settings, Showroom, Stay Above Ordinary, Business & Events, and contact details are now LIVE!',
+        text: 'All your website changes are now live!',
       });
     } catch (err) {
       setFeedback({
@@ -548,19 +548,19 @@ export default function WebsiteBrandCmsPage() {
   return (
     <DashboardShell
       title="Website & Brand CMS"
-      subtitle="Change Logo, Website Name, Homepage Texts, Contact Numbers & Locations Live"
+      subtitle="Change your hotel logo, website text, photos, phone numbers, and addresses"
       allowedRoles={['super_admin']}
     >
       <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-luxury flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ink-muted">
-          Changes published here update the public website, Showroom, Stay Above Ordinary, Business &amp; Events, navbar, and footer immediately.
+          Changes saved here appear right away on the public website, including the Showroom, Stay Above Ordinary, Business &amp; Events, top menu, and footer.
         </p>
         <Link
           href="/"
           target="_blank"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
         >
-          <ExternalLink className="w-3.5 h-3.5 text-[#E5C98B]" /> Preview Live Website
+          <ExternalLink className="w-3.5 h-3.5 text-[#E5C98B]" /> View Live Website
         </Link>
       </div>
 
@@ -669,7 +669,7 @@ export default function WebsiteBrandCmsPage() {
 
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold uppercase text-ink-muted">
-                      Fallback Monogram (1–4 Letters)
+                      Short Letters (if no logo, 1–4 letters)
                     </label>
                     <input
                       type="text"
@@ -683,7 +683,7 @@ export default function WebsiteBrandCmsPage() {
 
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold uppercase text-ink-muted">
-                      Logo Image URL (Optional)
+                      Logo Photo Link (Optional)
                     </label>
                     <input
                       type="text"
@@ -701,13 +701,13 @@ export default function WebsiteBrandCmsPage() {
             <section className="bg-surface-card rounded-2xl border border-surface-border p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex items-center gap-2 border-b border-surface-border pb-3">
                 <Type className="w-5 h-5 text-brand-action" />
-                <h2 className="font-bold text-base text-ink-primary">2. Homepage Texts &amp; Hero Banner</h2>
+                <h2 className="font-bold text-base text-ink-primary">2. Homepage Text &amp; Top Banner</h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Top Hero Badge Text
+                    Small Top Text
                   </label>
                   <input
                     type="text"
@@ -720,7 +720,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Search Button Label
+                    Search Button Text
                   </label>
                   <input
                     type="text"
@@ -733,7 +733,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Main Hero Headline
+                    Main Welcome Heading
                   </label>
                   <input
                     type="text"
@@ -746,7 +746,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Hero Subheadline Description
+                    Short Welcome Message
                   </label>
                   <textarea
                     rows={2}
@@ -785,7 +785,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5 text-brand-action" /> Hero Background Image
+                    <ImageIcon className="w-3.5 h-3.5 text-brand-action" /> Top Banner Photo
                   </label>
                   <div className="flex flex-wrap gap-2">
                     <input
@@ -797,7 +797,7 @@ export default function WebsiteBrandCmsPage() {
                     />
                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover transition">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{uploading === 'hero' ? 'Uploading...' : 'Upload Hero Photo'}</span>
+                      <span>{uploading === 'hero' ? 'Uploading...' : 'Upload Banner Photo'}</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -849,7 +849,7 @@ export default function WebsiteBrandCmsPage() {
                       3. Showroom Featured Grid ({form.editorialShowcase.length} cards)
                     </h2>
                     <p className="text-[11px] text-ink-muted">
-                      The full-bleed 2×2 showcase cards directly under the homepage hero.
+                      The large photo cards shown right below the homepage banner.
                     </p>
                   </div>
                 </div>
@@ -976,7 +976,7 @@ export default function WebsiteBrandCmsPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div className="space-y-1">
                             <label className="text-[10px] font-bold uppercase text-ink-muted">
-                              Link URL / Path
+                              Page Link
                             </label>
                             <input
                               type="text"
@@ -989,7 +989,7 @@ export default function WebsiteBrandCmsPage() {
                           </div>
                           <div className="space-y-1">
                             <label className="text-[10px] font-bold uppercase text-ink-muted">
-                              Image URL
+                              Photo Link
                             </label>
                             <input
                               type="text"
@@ -1027,7 +1027,7 @@ export default function WebsiteBrandCmsPage() {
                     4. &ldquo;A Stay Above Ordinary&rdquo; — Texts &amp; Image Slider
                   </h2>
                   <p className="text-[11px] text-ink-muted">
-                    Edit the editorial story heading, subtitle, body paragraph, button, and carousel images.
+                    Edit the heading, story text, button, and sliding photos for this section.
                   </p>
                 </div>
               </div>
@@ -1106,7 +1106,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Button Link Path
+                    Where the Button Goes
                   </label>
                   <input
                     type="text"
@@ -1128,7 +1128,7 @@ export default function WebsiteBrandCmsPage() {
               <div className="pt-4 border-t border-surface-border space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Carousel Images ({form.stayFeature.slides.length} slides)
+                    Section Photos ({form.stayFeature.slides.length} photos)
                   </label>
                   <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover transition">
                     {uploading === 'stay-add' ? (
@@ -1282,7 +1282,7 @@ export default function WebsiteBrandCmsPage() {
                       5. Showroom Photo Gallery ({form.showroomGallery.length} photos)
                     </h2>
                     <p className="text-[11px] text-ink-muted">
-                      Add, edit, replace, or delete images shown in the scrolling homepage Showroom gallery strip.
+                      Add, change, or delete photos shown in the scrolling gallery on the homepage.
                     </p>
                   </div>
                 </div>
@@ -1398,7 +1398,7 @@ export default function WebsiteBrandCmsPage() {
                           type="text"
                           value={item.alt}
                           onChange={(e) => updateShowroomItem(idx, 'alt', e.target.value)}
-                          placeholder="Photo caption / alt text..."
+                          placeholder="Short photo description..."
                           className={FIELD_XS_CLASS}
                         />
                         <input
@@ -1629,7 +1629,7 @@ export default function WebsiteBrandCmsPage() {
               <div className="flex items-center gap-2 border-b border-surface-border pb-3">
                 <Phone className="w-5 h-5 text-brand-action" />
                 <h2 className="font-bold text-base text-ink-primary">
-                  7. Contact Numbers, HQ Location &amp; Footer Copy
+                  7. Phone Numbers, Office Address &amp; Footer
                 </h2>
               </div>
 
@@ -1649,7 +1649,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    WhatsApp Concierge Number
+                    WhatsApp Number
                   </label>
                   <input
                     type="tel"
@@ -1662,7 +1662,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted">
-                    Official Contact Email
+                    Contact Email
                   </label>
                   <input
                     type="email"
@@ -1675,7 +1675,7 @@ export default function WebsiteBrandCmsPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold uppercase text-ink-muted flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-brand-action" /> Corporate HQ Location / Address
+                    <MapPin className="w-3.5 h-3.5 text-brand-action" /> Head Office Address
                   </label>
                   <input
                     type="text"
@@ -1720,7 +1720,7 @@ export default function WebsiteBrandCmsPage() {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold uppercase tracking-wider hover:bg-brand-action-hover disabled:opacity-50 transition shadow-sm"
                 >
                   {savingCms ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  <span>{savingCms ? 'Publishing...' : 'Save & Publish Website Changes'}</span>
+                  <span>{savingCms ? 'Saving...' : 'Save All Website Changes'}</span>
                 </button>
               </div>
             </section>
@@ -1735,7 +1735,7 @@ export default function WebsiteBrandCmsPage() {
               <div className="flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-brand-action" />
                 <h2 className="font-bold text-base text-ink-primary">
-                  8. Edit Individual Branch Images, Phone, Email &amp; Location
+                  8. Edit Each Branch&apos;s Photos, Phone &amp; Address
                 </h2>
               </div>
 
@@ -1828,7 +1828,7 @@ export default function WebsiteBrandCmsPage() {
               {/* Branch Cover / Hero Image */}
               <div className="sm:col-span-2 pt-3 border-t border-surface-border space-y-3">
                 <label className="text-[11px] font-bold uppercase text-ink-muted flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-brand-action" /> Branch Cover / Hero Image
+                  <ImageIcon className="w-3.5 h-3.5 text-brand-action" /> Branch Main Photo
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                   <div className="md:col-span-4">
@@ -1910,7 +1910,7 @@ export default function WebsiteBrandCmsPage() {
                     }}
                     className="px-3.5 py-2 rounded-xl bg-brand-action hover:bg-brand-action-hover text-ink-inverse text-xs font-bold transition"
                   >
-                    Add URL
+                    Add Link
                   </button>
                 </div>
 
@@ -1933,7 +1933,7 @@ export default function WebsiteBrandCmsPage() {
                             }
                             className="text-[10px] font-bold text-brand-action hover:underline"
                           >
-                            Set Cover
+                            Make Main
                           </button>
                           <button
                             type="button"

@@ -22,9 +22,9 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'Travel View Hotel — Multi-Branch Luxury Hospitality',
+  title: 'Travel View Hotel — Comfortable Stays Across Nigeria',
   description:
-    'Reserve luxury room categories across Damaturu, Gombe, and our expanding network of Travel View Hotel properties across Nigeria.',
+    'Book clean, comfortable hotel rooms in Damaturu, Gombe, and other Travel View Hotel locations across Nigeria.',
 };
 
 async function loadInitialSiteSettings(): Promise<SiteSettingsConfig | null> {

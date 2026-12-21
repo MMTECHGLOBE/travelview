@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, LogOut } from 'lucide-react';
 import { BookingRecord, fetchMyBookings } from '@/lib/api';
-import { formatNaira } from '@/lib/utils';
+import { formatBookingStatus, formatNaira, formatPaymentStatus } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { PublicFooter } from '@/components/PublicFooter';
@@ -34,9 +34,9 @@ export default function MyBookingsPage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
-              My Reservations
+              My Bookings
             </h1>
-            <p className="text-xs text-ink-muted">Your stay history across all branches.</p>
+            <p className="text-xs text-ink-muted">All your past and upcoming hotel stays.</p>
           </div>
           {user && (
             <button
@@ -56,7 +56,7 @@ export default function MyBookingsPage() {
         ) : !user ? (
           <div className="rounded-2xl bg-surface-card border border-surface-border p-8 text-center space-y-3 shadow-sm">
             <p className="text-sm text-ink-muted">
-              Sign in to view your saved booking history, or use Manage Bookings with your reference.
+              Sign in to see your bookings, or use Manage Bookings with your booking code.
             </p>
             <div className="flex justify-center gap-3">
               <Link
@@ -75,9 +75,9 @@ export default function MyBookingsPage() {
           </div>
         ) : bookings.length === 0 ? (
           <div className="rounded-2xl bg-surface-card border border-surface-border p-8 text-center text-sm text-ink-muted shadow-sm">
-            No reservations found yet.{' '}
+            You have no bookings yet.{' '}
             <Link href="/" className="text-brand-action font-semibold underline hover:text-brand-action-hover">
-              Explore branches
+              View our hotels
             </Link>
             .
           </div>
@@ -92,7 +92,7 @@ export default function MyBookingsPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-mono font-bold text-ink-primary">{b.bookingRef}</span>
                     <span className="px-2 py-0.5 rounded-full bg-brand-action-subtle text-brand-action border border-brand-action/30 text-[10px] font-bold">
-                      {b.bookingStatus}
+                      {formatBookingStatus(b.bookingStatus)}
                     </span>
                   </div>
                   <div className="text-sm font-bold text-ink-primary">
@@ -106,7 +106,9 @@ export default function MyBookingsPage() {
                   <div className="text-base font-bold text-ink-primary">
                     {formatNaira(b.totalAmount)}
                   </div>
-                  <div className="text-[11px] text-brand-action font-semibold">{b.paymentStatus}</div>
+                  <div className="text-[11px] text-brand-action font-semibold">
+                    {formatPaymentStatus(b.paymentStatus)}
+                  </div>
                 </div>
               </div>
             ))}

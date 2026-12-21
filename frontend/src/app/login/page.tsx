@@ -70,7 +70,7 @@ export default function UnifiedLoginPage() {
             {settings.websiteName} Sign In
           </h1>
           <p className="text-xs text-ink-muted max-w-xs mx-auto">
-            Guests, Branch Operations, and Corporate HQ — automatically routed to your workspace.
+            Sign in to your guest or staff account. We will take you straight to your page.
           </p>
         </div>
 
@@ -129,7 +129,7 @@ export default function UnifiedLoginPage() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying Credentials...</span>
+                  <span>Signing you in...</span>
                 </>
               ) : (
                 <>
@@ -143,7 +143,7 @@ export default function UnifiedLoginPage() {
           <div className="pt-4 border-t border-surface-border flex flex-col gap-2 text-center text-xs text-ink-muted">
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
               <ShieldCheck className="w-3.5 h-3.5 text-brand-action flex-shrink-0" />
-              <span>Staff accounts are invite-only via Corporate HQ or Branch Managers.</span>
+              <span>Staff accounts are set up by your manager or head office.</span>
             </p>
             <p>
               New guest?{' '}

@@ -19,7 +19,7 @@ function PaymentCallbackContent() {
   useEffect(() => {
     if (!reference) {
       setStatus('error');
-      setErrorMsg('Missing payment reference.');
+      setErrorMsg('We could not find your payment details.');
       return;
     }
 
@@ -29,7 +29,11 @@ function PaymentCallbackContent() {
         setStatus('success');
       })
       .catch((err) => {
-        setErrorMsg(err instanceof Error ? err.message : 'Payment verification failed.');
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : 'We could not confirm your payment. Please contact the hotel front desk.'
+        );
         setStatus('error');
       });
   }, [reference]);
@@ -43,10 +47,10 @@ function PaymentCallbackContent() {
             <>
               <Loader2 className="w-10 h-10 text-brand-action animate-spin mx-auto" />
               <h1 className="font-serif text-xl font-bold text-ink-primary">
-                Verifying Paystack Payment...
+                Checking Your Payment...
               </h1>
               <p className="text-xs text-ink-muted">
-                Please wait while we confirm your transaction.
+                Please wait a moment while we confirm your payment.
               </p>
             </>
           )}
@@ -55,14 +59,14 @@ function PaymentCallbackContent() {
             <>
               <CheckCircle2 className="w-12 h-12 text-brand-action mx-auto" />
               <h1 className="font-serif text-2xl font-bold text-ink-primary">
-                Payment Verified &amp; Confirmed!
+                Payment Successful! Your Room is Booked.
               </h1>
               <p className="text-xs text-ink-muted">
-                Your confirmation email &amp; SMS receipt have been dispatched.
+                We have sent your booking details and receipt to your email and phone.
               </p>
               <div className="p-4 rounded-2xl bg-brand-action-subtle border border-dashed border-brand-action">
                 <div className="text-[10px] uppercase tracking-widest text-brand-action font-bold">
-                  Booking Reference
+                  Booking Code
                 </div>
                 <div className="font-mono text-2xl font-black text-ink-primary mt-1">
                   {bookingRef}
@@ -81,14 +85,14 @@ function PaymentCallbackContent() {
             <>
               <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
               <h1 className="font-serif text-xl font-bold text-ink-primary">
-                Verification Incomplete
+                Payment Not Confirmed Yet
               </h1>
               <p className="text-xs text-red-700">{errorMsg}</p>
               <Link
                 href="/"
                 className="block w-full py-3 rounded-xl border border-surface-border text-xs font-semibold text-ink-primary hover:border-brand-action"
               >
-                Return Home
+                Back to Home
               </Link>
             </>
           )}

@@ -66,9 +66,8 @@ async function fetchWithColdStartRetry(url: string, init: RequestInit): Promise<
     try {
       return await fetch(url, init);
     } catch {
-      const reason = firstErr instanceof Error ? firstErr.message : 'Network error';
       throw new ApiClientError(
-        `Unable to reach the reservation server (${reason}). Please wait a moment and try again.`,
+        'Could not connect right now. Please check your internet connection and try again.',
         0,
         'NETWORK_UNREACHABLE'
       );
@@ -93,7 +92,7 @@ export async function apiRequest<T>(
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   } else if (requireAuth) {
-    throw new ApiClientError('Authentication session missing. Please sign in.', 401, 'UNAUTHORIZED');
+    throw new ApiClientError('Please sign in to continue.', 401, 'UNAUTHORIZED');
   }
 
   const response = await fetchWithColdStartRetry(`${resolveApiBase()}${path}`, {
@@ -108,7 +107,7 @@ export async function apiRequest<T>(
   if (!response.ok || !payload || !payload.success) {
     const errPayload = payload && !payload.success ? payload.error : null;
     throw new ApiClientError(
-      errPayload?.message || `Request failed with status ${response.status}`,
+      errPayload?.message || 'Something went wrong. Please try again.',
       response.status,
       errPayload?.code || 'REQUEST_FAILED',
       errPayload?.details

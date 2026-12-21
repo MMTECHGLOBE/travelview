@@ -39,7 +39,7 @@ export default function CustomerSignupPage() {
       );
       setAuthToken(token);
       await refreshMe(token);
-      setSuccessMsg('Guest account created! Redirecting...');
+      setSuccessMsg('Your account is ready! Taking you to the home page...');
       setTimeout(() => router.replace('/'), 800);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to create guest account.');
@@ -70,7 +70,7 @@ export default function CustomerSignupPage() {
             Create Guest Account
           </h1>
           <p className="text-xs text-ink-muted max-w-xs mx-auto">
-            Track reservations and enjoy faster checkout across all {settings.websiteName} branches.
+            See all your bookings in one place and book faster at any of our hotels.
           </p>
         </div>
 

@@ -134,7 +134,7 @@ export default function CorporateDashboardPage() {
     } catch (err) {
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to load corporate overview.',
+        text: err instanceof Error ? err.message : 'Could not load overview right now. Please try again.',
       });
     } finally {
       setLoading(false);
@@ -180,7 +180,7 @@ export default function CorporateDashboardPage() {
       });
       setFeedback({
         type: 'ok',
-        text: `Branch "${created.name}" created dynamically at /branches/${created.slug}.`,
+        text: `New branch "${created.name}" has been created and is now live.`,
       });
       setBranchName('');
       setBranchSlug('');
@@ -215,8 +215,8 @@ export default function CorporateDashboardPage() {
       setFeedback({
         type: 'ok',
         text: result.invitationSent
-          ? `Invitation email sent to ${result.staffProfile.email}.`
-          : `Staff access provisioned for ${result.staffProfile.email}. Share this invite link: ${result.inviteUrl || ''}`,
+          ? `Invite email sent to ${result.staffProfile.email}.`
+          : `Staff account created for ${result.staffProfile.email}. Share this link so they can set their password: ${result.inviteUrl || ''}`,
       });
       setInviteEmail('');
       setInviteName('');
@@ -257,7 +257,7 @@ export default function CorporateDashboardPage() {
     if (!isCorporateRole(nextRole) && !resolvedBranchId) {
       setFeedback({
         type: 'err',
-        text: 'Create a branch first before assigning an operational role.',
+        text: 'Please add a branch first before assigning a branch role.',
       });
       return;
     }
@@ -327,11 +327,10 @@ export default function CorporateDashboardPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => applyPreset(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    datePreset === tab.id
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${datePreset === tab.id
                       ? 'bg-white text-[#0B2B22] shadow-sm'
                       : 'text-white/75 hover:text-white'
-                  }`}
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -363,19 +362,17 @@ export default function CorporateDashboardPage() {
         <div className="p-4 rounded-2xl bg-[#FBF7EE] dark:bg-[#231D14] border border-[#E6D4AE] dark:border-[#4B3C1F] text-ink-primary text-xs flex items-center gap-2.5">
           <ShieldAlert className="w-4 h-4 text-[#B8924A] flex-shrink-0" />
           <span>
-            Signed in as <strong>Corporate Viewer (Read-Only)</strong>. Branch Builder, Staff
-            Invites, and Branch Impersonation are hidden.
+            You have <strong>view-only access</strong>. Adding branches and managing staff are turned off for your account.
           </span>
         </div>
       )}
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl text-xs font-medium border ${
-            feedback.type === 'ok'
+          className={`p-4 rounded-2xl text-xs font-medium border ${feedback.type === 'ok'
               ? 'bg-[#E9F3EF] border-[#CBE2D9] text-[#134738] dark:bg-[#113036] dark:border-[#1E4D3E] dark:text-[#A4D4C3]'
               : 'bg-red-50 border-red-200 text-red-700'
-          }`}
+            }`}
         >
           {feedback.text}
         </div>
@@ -387,7 +384,7 @@ export default function CorporateDashboardPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Total Verified Revenue
+                Total Money Received
               </div>
               <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
                 {formatNaira(overview?.summary.totalRevenue ?? 0)}
@@ -398,7 +395,7 @@ export default function CorporateDashboardPage() {
             </div>
           </div>
           <div className="text-[11px] text-ink-muted pt-2.5 border-t border-surface-border/60">
-            {startDate && endDate ? `${startDate} to ${endDate}` : 'Cumulative verified settlements'}
+            {startDate && endDate ? `${startDate} to ${endDate}` : 'All confirmed payments'}
           </div>
         </div>
 
@@ -406,7 +403,7 @@ export default function CorporateDashboardPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Active Branches
+                Open Branches
               </div>
               <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
                 {overview?.summary.totalBranches ?? 0}
@@ -417,7 +414,7 @@ export default function CorporateDashboardPage() {
             </div>
           </div>
           <div className="text-[11px] text-ink-muted pt-2.5 border-t border-surface-border/60">
-            Live multi-property network
+            Active hotel locations
           </div>
         </div>
 
@@ -425,7 +422,7 @@ export default function CorporateDashboardPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Occupied / Total Rooms
+                Rooms in Use
               </div>
               <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
                 {overview?.summary.totalOccupied ?? 0} / {overview?.summary.totalRooms ?? 0}
@@ -436,7 +433,7 @@ export default function CorporateDashboardPage() {
             </div>
           </div>
           <div className="text-[11px] text-ink-muted pt-2.5 border-t border-surface-border/60">
-            Real-time suite inventory
+            Rooms with guests right now
           </div>
         </div>
 
@@ -444,7 +441,7 @@ export default function CorporateDashboardPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Average Occupancy
+                Average Rooms Filled
               </div>
               <div className="font-serif text-2xl sm:text-[26px] font-semibold text-ink-primary mt-1.5 tabular-nums">
                 {overview?.summary.avgOccupancy ?? 0}%
@@ -480,7 +477,7 @@ export default function CorporateDashboardPage() {
 
         {loading ? (
           <div className="py-8 flex items-center justify-center gap-2 text-xs text-ink-muted">
-            <Loader2 className="w-4 h-4 animate-spin text-[#1B5A48]" /> Loading branch analytics...
+            <Loader2 className="w-4 h-4 animate-spin text-[#1B5A48]" /> Loading branch figures...
           </div>
         ) : (
           <div className="space-y-4">
@@ -507,12 +504,12 @@ export default function CorporateDashboardPage() {
                           {b.occupiedRooms} Occupied
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-medium">
-                          {b.dirtyRooms} Dirty
+                          {b.dirtyRooms} Needs Cleaning
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
-                          {b.maintenanceRooms} Maintenance
+                          {b.maintenanceRooms} Under Repair
                         </span>
-                        <span className="text-ink-muted ml-1">· {b.departmentsCount} Depts</span>
+                        <span className="text-ink-muted ml-1">· {b.departmentsCount} Departments</span>
                       </div>
                     </div>
 
@@ -522,7 +519,7 @@ export default function CorporateDashboardPage() {
                           {formatNaira(b.revenue)}
                         </div>
                         <div className="text-[11px] font-semibold text-[#B8924A] tabular-nums">
-                          {b.occupancyRate}% Occupancy
+                          {b.occupancyRate}% Full
                         </div>
                       </div>
                       {isSuperAdmin && (
@@ -557,10 +554,10 @@ export default function CorporateDashboardPage() {
             </div>
             <div>
               <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Branch Builder Wizard (Dynamic)
+                Add a New Branch
               </h2>
               <p className="text-[11px] text-ink-muted">
-                Launch a new hotel location with automated storefront and departmental routing
+                Set up a new hotel location and pick the departments it has
               </p>
             </div>
           </div>
@@ -587,7 +584,7 @@ export default function CorporateDashboardPage() {
                 required
                 value={branchSlug}
                 onChange={(e) => setBranchSlug(e.target.value)}
-                placeholder="URL Slug (e.g. bauchi)"
+                placeholder="Short Web Name (e.g. bauchi)"
                 className={`${INPUT_CLASS} font-mono`}
               />
               <input
@@ -626,7 +623,7 @@ export default function CorporateDashboardPage() {
 
             <div className="space-y-2">
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                Active Branch Departments
+                Departments at This Branch
               </div>
               <div className="flex flex-wrap gap-2">
                 {DEPARTMENT_KEYS.map((key) => {
@@ -636,11 +633,10 @@ export default function CorporateDashboardPage() {
                       key={key}
                       type="button"
                       onClick={() => toggleDept(key)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                        active
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${active
                           ? 'bg-[#0D3127] text-white border-[#0D3127] shadow-xs'
                           : 'bg-surface-canvas text-ink-muted border-surface-border hover:border-[#1B5A48] hover:text-ink-primary'
-                      }`}
+                        }`}
                     >
                       {DEPARTMENT_LABELS[key]}
                     </button>
@@ -654,7 +650,7 @@ export default function CorporateDashboardPage() {
               disabled={creatingBranch}
               className="px-5 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] disabled:opacity-50 transition shadow-sm"
             >
-              {creatingBranch ? 'Creating Branch...' : 'Launch New Branch'}
+              {creatingBranch ? 'Adding Branch...' : 'Add Branch'}
             </button>
           </form>
         </section>
@@ -669,10 +665,10 @@ export default function CorporateDashboardPage() {
             </div>
             <div>
               <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Authorize &amp; Invite Staff
+                Add New Staff
               </h2>
               <p className="text-[11px] text-ink-muted">
-                Provision Managers, Front Desk, Housekeeping, Accounts &amp; Kitchen Officers
+                Invite branch managers, front desk, housekeeping, accounts, and kitchen staff
               </p>
             </div>
           </div>
@@ -712,7 +708,7 @@ export default function CorporateDashboardPage() {
               className={`${INPUT_CLASS} disabled:opacity-60`}
             >
               {inviteRole === 'super_admin' || inviteRole === 'corporate_viewer' ? (
-                <option value="">Global HQ</option>
+                <option value="">Head Office</option>
               ) : (
                 overview?.branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -738,7 +734,7 @@ export default function CorporateDashboardPage() {
           <div className="flex items-center gap-2.5">
             <UserCog className="w-4 h-4 text-[#144537] dark:text-[#8DD3BC]" />
             <h2 className="font-serif text-base font-semibold text-ink-primary">
-              Staff Authorization Directory
+              All Staff Members
             </h2>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
@@ -794,18 +790,17 @@ export default function CorporateDashboardPage() {
                         ))}
                       </select>
                     ) : (
-                      m.branch?.name || 'Global HQ'
+                      m.branch?.name || 'Head Office'
                     )}
                   </td>
                   <td className="px-5 py-3.5">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
-                        m.isActive
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${m.isActive
                           ? 'bg-[#E9F3EF] text-[#134738] border-[#CBE2D9] dark:bg-[#113036] dark:text-[#8DD3BC] dark:border-[#1E4D3E]'
                           : 'bg-red-50 text-red-700 border-red-200'
-                      }`}
+                        }`}
                     >
-                      {m.isActive ? 'ACTIVE' : 'REVOKED'}
+                      {m.isActive ? 'ACTIVE' : 'DISABLED'}
                     </span>
                   </td>
                   {isSuperAdmin && (
@@ -814,19 +809,18 @@ export default function CorporateDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(m)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
-                            m.isActive
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${m.isActive
                               ? 'bg-red-50 text-red-700 hover:bg-red-100'
                               : 'bg-[#E9F3EF] text-[#134738] hover:bg-[#0D3127] hover:text-white'
-                          }`}
+                            }`}
                         >
                           {m.isActive ? (
                             <>
-                              <UserX className="w-3.5 h-3.5" /> Revoke
+                              <UserX className="w-3.5 h-3.5" /> Disable
                             </>
                           ) : (
                             <>
-                              <UserCheck className="w-3.5 h-3.5" /> Activate
+                              <UserCheck className="w-3.5 h-3.5" /> Enable
                             </>
                           )}
                         </button>

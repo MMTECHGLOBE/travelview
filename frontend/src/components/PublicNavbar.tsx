@@ -43,7 +43,7 @@ export function PublicNavbar() {
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-ink-inverse/85">
           <Link href="/" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
-            Destinations
+            Our Hotels
           </Link>
           <Link href="/branches/damaturu" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
             Damaturu
@@ -56,7 +56,7 @@ export function PublicNavbar() {
           </Link>
           {user && !staffProfile && (
             <Link href="/my-bookings" className="hover:text-ink-inverse hover:underline underline-offset-4 decoration-brand-action transition">
-              My Stays
+              My Bookings
             </Link>
           )}
         </nav>

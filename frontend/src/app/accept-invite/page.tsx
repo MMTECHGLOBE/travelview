@@ -102,7 +102,7 @@ function AcceptInviteContent() {
     return (
       <div className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center px-4 text-ink-primary">
         <Loader2 className="w-8 h-8 animate-spin text-brand-action" />
-        <p className="mt-3 text-xs text-ink-muted">Preparing your staff onboarding...</p>
+        <p className="mt-3 text-xs text-ink-muted">Loading your staff invitation...</p>
       </div>
     );
   }
@@ -134,8 +134,7 @@ function AcceptInviteContent() {
             Welcome to the Team, {firstName}!
           </h1>
           <p className="text-xs sm:text-sm text-ink-muted max-w-sm mx-auto leading-relaxed">
-            We&apos;re delighted to have you on board. Create your personal password below to
-            activate your staff account and enter your workspace.
+            Welcome! Create a password below to set up your staff account and get started.
           </p>
         </div>
 
@@ -146,7 +145,7 @@ function AcceptInviteContent() {
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>
                   {errorMsg ||
-                    'This invitation link is invalid, expired, or has already been used. Ask your Super Admin to send a fresh invite.'}
+                    'This invite link has expired or was already used. Ask your manager to send a new one.'}
                 </span>
               </div>
               <Link
@@ -163,23 +162,23 @@ function AcceptInviteContent() {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h2 className="font-serif text-lg font-bold text-ink-primary">
-                Account Activated!
+                Your Account is Ready!
               </h2>
               <p className="text-xs text-ink-muted">
-                Taking you to your {inviteInfo.roleLabel || 'Staff'} workspace...
+                Taking you to your dashboard...
               </p>
             </div>
           ) : (
             <>
               <div className="p-3.5 rounded-xl bg-surface-canvas border border-surface-border space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-ink-muted">Authorized Email</span>
+                  <span className="text-ink-muted">Your Email</span>
                   <span className="font-semibold text-ink-primary">{inviteInfo.email}</span>
                 </div>
                 {inviteInfo.roleLabel && (
                   <div className="flex items-center justify-between">
                     <span className="text-ink-muted flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-brand-action" /> Assigned Role
+                      <ShieldCheck className="w-3.5 h-3.5 text-brand-action" /> Your Role
                     </span>
                     <span className="font-bold text-brand-action">
                       {inviteInfo.roleLabel}
@@ -257,7 +256,7 @@ function AcceptInviteContent() {
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <>
-                      <span>Activate Account &amp; Enter Portal</span>
+                      <span>Save Password &amp; Sign In</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

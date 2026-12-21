@@ -15,7 +15,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, message: error.message || 'Unexpected rendering error.' };
+    return { hasError: true, message: error.message || 'Please reload the page and try again.' };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
@@ -39,7 +39,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               onClick={() => window.location.reload()}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover transition"
             >
-              <RotateCcw className="w-4 h-4" /> Reload Application
+              <RotateCcw className="w-4 h-4" /> Reload Page
             </button>
           </div>
         </div>

@@ -190,7 +190,7 @@ export default function StaffProfilePage() {
       setConfirmPassword('');
       setPasswordFeedback({
         type: 'ok',
-        text: 'Your account password has been updated securely.',
+        text: 'Your password has been changed.',
       });
     } catch (err) {
       setPasswordFeedback({
@@ -213,7 +213,7 @@ export default function StaffProfilePage() {
   return (
     <DashboardShell
       title="My Profile"
-      subtitle="Personal Identity, Profile Photo, Contact Details & Account Security"
+      subtitle="Update your photo, personal details, and password"
       allowedRoles={[...STAFF_ROLES]}
       hideWelcomeBanner
     >
@@ -357,10 +357,10 @@ export default function StaffProfilePage() {
             </div>
             <div>
               <h3 className="font-serif text-lg font-semibold text-ink-primary">
-                Personal &amp; Staff Details
+                Your Personal Details
               </h3>
               <p className="text-[11px] text-ink-muted">
-                Update your display name, contact phone, title, and bio
+                Change your name, phone number, job title, or short bio
               </p>
             </div>
           </div>
@@ -409,7 +409,7 @@ export default function StaffProfilePage() {
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                Work Email (Read-Only)
+                Work Email (Cannot be changed here)
               </label>
               <input
                 type="email"
@@ -421,14 +421,14 @@ export default function StaffProfilePage() {
 
             <div className="sm:col-span-2 space-y-1.5">
               <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                Short Bio / Shift Notes
+                About You / Notes
               </label>
               <textarea
                 rows={3}
                 maxLength={500}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Add a brief staff bio, languages spoken, or shift handover note..."
+                placeholder="Write a short note about yourself, languages you speak, or shift notes..."
                 className={FIELD_CLASS}
               />
             </div>
@@ -438,7 +438,7 @@ export default function StaffProfilePage() {
             <div className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
               <ShieldCheck className="w-4 h-4 text-[#1B5A48]" />
               <span>
-                Role &amp; branch assignments are managed by Corporate HQ.
+                Only head office or your manager can change your role or branch.
               </span>
             </div>
             <button
@@ -451,7 +451,7 @@ export default function StaffProfilePage() {
               ) : (
                 <Save className="w-4 h-4 text-[#E5C98B]" />
               )}
-              <span>{savingProfile ? 'Saving...' : 'Save Profile Changes'}</span>
+              <span>{savingProfile ? 'Saving...' : 'Save Changes'}</span>
             </button>
           </div>
         </form>
@@ -468,10 +468,10 @@ export default function StaffProfilePage() {
               </div>
               <div>
                 <h3 className="font-serif text-lg font-semibold text-ink-primary">
-                  Account Security
+                  Change Password
                 </h3>
                 <p className="text-[11px] text-ink-muted">
-                  Update your staff dashboard login password
+                  Choose a new password for signing in
                 </p>
               </div>
             </div>

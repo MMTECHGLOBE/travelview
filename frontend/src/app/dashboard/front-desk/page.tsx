@@ -25,7 +25,7 @@ import {
   frontDeskWalkIn,
   FrontDeskOverviewResponse,
 } from '@/lib/api';
-import { formatNaira } from '@/lib/utils';
+import { formatNaira, formatPaymentStatus } from '@/lib/utils';
 
 const INPUT_CLASS =
   'px-3.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25 transition';
@@ -61,7 +61,7 @@ const STATUS_STYLE: Record<
   MAINTENANCE: {
     card: 'bg-red-50 border-red-200',
     badge: 'text-red-700',
-    label: 'MAINTENANCE',
+    label: 'UNDER REPAIR',
   },
 };
 
@@ -127,16 +127,16 @@ export default function FrontDeskDashboardPage() {
   const handleCheckIn = async (bookingId: string) => {
     const selectedRoomId = roomPickMap[bookingId];
     if (!selectedRoomId) {
-      setFeedback({ type: 'err', text: 'Tap a Clean & Ready room card to assign it before checking in.' });
+      setFeedback({ type: 'err', text: 'Please pick a clean room first before checking the guest in.' });
       return;
     }
     setFeedback(null);
     try {
       await frontDeskCheckIn(bookingId, selectedRoomId, branchId);
-      setFeedback({ type: 'ok', text: 'Guest checked in and room marked OCCUPIED.' });
+      setFeedback({ type: 'ok', text: 'Guest is now checked in.' });
       await loadOverview();
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Check-in failed.' });
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not check guest in.' });
     }
   };
 
@@ -146,11 +146,11 @@ export default function FrontDeskDashboardPage() {
       await frontDeskCheckOut(bookingId, branchId);
       setFeedback({
         type: 'ok',
-        text: `Guest checked out. Room ${roomNumber || ''} switched to DIRTY and Housekeeping alerted!`,
+        text: `Guest checked out. Housekeeping has been told to clean Room ${roomNumber || ''}.`,
       });
       await loadOverview();
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Check-out failed.' });
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not check guest out.' });
     }
   };
 
@@ -175,7 +175,7 @@ export default function FrontDeskDashboardPage() {
       });
       setFeedback({
         type: 'ok',
-        text: `Walk-in guest checked in! Ref: ${created.bookingRef}`,
+        text: `Walk-in guest checked in! Booking code: ${created.bookingRef}`,
       });
       setWName('');
       setWPhone('');
@@ -227,14 +227,14 @@ export default function FrontDeskDashboardPage() {
 
   return (
     <DashboardShell
-      title="Front Desk & Reception"
-      subtitle="Color-Coded Room Board • Online Check-In Assignment • Walk-In Desk • Check-Out"
+      title="Front Desk"
+      subtitle="Check guests in, check guests out, and see room status"
       allowedRoles={['front_desk', 'branch_manager', 'super_admin']}
     >
       {isSuperAdmin && branches.length > 0 && (
         <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-3.5 shadow-luxury flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-            Active Property Desk
+            Choose a Branch
           </span>
           <select
             value={branchId}
@@ -280,7 +280,7 @@ export default function FrontDeskDashboardPage() {
           </div>
           <div className="bg-surface-card border border-red-200 dark:border-red-900/50 rounded-2xl p-4 shadow-luxury flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-red-700 dark:text-red-300">Maintenance</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-red-700 dark:text-red-300">Under Repair</div>
               <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.MAINTENANCE}</div>
             </div>
             <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 flex items-center justify-center">
@@ -305,10 +305,10 @@ export default function FrontDeskDashboardPage() {
       {/* Tabs */}
       <div className="bg-surface-card rounded-2xl border border-surface-border p-2 shadow-luxury inline-flex flex-wrap gap-1.5">
         {[
-          { id: 'checkin' as const, label: `Online Check-In (${data?.pendingArrivals.length ?? 0})`, icon: DoorOpen },
-          { id: 'board' as const, label: `Live Room Board (${allBranchRooms.length})`, icon: LayoutGrid },
-          { id: 'walkin' as const, label: 'Walk-In Booking', icon: UserPlus },
-          { id: 'inhouse' as const, label: `Active Guests (${data?.inHouseGuests.length ?? 0})`, icon: DoorClosed },
+          { id: 'checkin' as const, label: `Arriving Guests (${data?.pendingArrivals.length ?? 0})`, icon: DoorOpen },
+          { id: 'board' as const, label: `All Rooms (${allBranchRooms.length})`, icon: LayoutGrid },
+          { id: 'walkin' as const, label: 'Walk-In Guest', icon: UserPlus },
+          { id: 'inhouse' as const, label: `Guests Staying Now (${data?.inHouseGuests.length ?? 0})`, icon: DoorClosed },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -331,7 +331,7 @@ export default function FrontDeskDashboardPage() {
 
       {loading ? (
         <div className="py-12 flex items-center justify-center gap-2 text-xs text-ink-muted">
-          <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Syncing front desk...
+          <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Loading front desk...
         </div>
       ) : tab === 'checkin' ? (
         <section className="space-y-4">
@@ -341,14 +341,14 @@ export default function FrontDeskDashboardPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search booking_ref (e.g. DMT-2026-...) or guest name"
+              placeholder="Search by booking code (e.g. DMT-2026-...) or guest name"
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-card border border-surface-border text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25 transition"
             />
           </div>
 
           {filteredArrivals.length === 0 ? (
             <div className="bg-surface-card rounded-2xl border border-surface-border p-6 text-center text-xs text-ink-muted">
-              No pending online arrivals found.
+              No guests are waiting to check in right now.
             </div>
           ) : (
             <div className="space-y-4">
@@ -368,7 +368,7 @@ export default function FrontDeskDashboardPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-sm text-ink-primary">{b.bookingRef}</span>
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-action-subtle text-brand-action border border-brand-action/30">
-                            {b.paymentStatus}
+                            {formatPaymentStatus(b.paymentStatus)}
                           </span>
                           <span className="text-xs text-ink-muted">• {b.category?.name}</span>
                         </div>
@@ -393,7 +393,7 @@ export default function FrontDeskDashboardPage() {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-[11px] text-ink-muted">
                         <span className="font-semibold uppercase tracking-wider">
-                          Select Clean Physical Room ({b.category?.name})
+                          Choose a Clean Room ({b.category?.name})
                         </span>
                         <span>
                           {cleanRooms.length} of {categoryRooms.length} ready
@@ -402,7 +402,7 @@ export default function FrontDeskDashboardPage() {
 
                       {categoryRooms.length === 0 ? (
                         <div className="text-xs text-ink-muted py-2">
-                          No physical rooms configured in this category yet.
+                          No rooms have been added for this room type yet.
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
@@ -488,7 +488,7 @@ export default function FrontDeskDashboardPage() {
                 </div>
 
                 {catRooms.length === 0 ? (
-                  <div className="text-xs text-ink-muted py-2">No physical rooms in this category.</div>
+                  <div className="text-xs text-ink-muted py-2">No rooms in this room type yet.</div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
                     {catRooms.map((r) => {
@@ -543,11 +543,11 @@ export default function FrontDeskDashboardPage() {
           onSubmit={handleWalkIn}
           className="bg-surface-card rounded-2xl border border-surface-border p-5 sm:p-6 shadow-sm space-y-5 max-w-4xl"
         >
-          <h2 className="font-bold text-base text-ink-primary">Express Walk-In Guest Check-In</h2>
+          <h2 className="font-bold text-base text-ink-primary">Check In a Walk-In Guest</h2>
 
           <div className="space-y-2">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              1. Choose Room Category
+              1. Choose Room Type
             </label>
             <select
               required
@@ -571,7 +571,7 @@ export default function FrontDeskDashboardPage() {
 
           <div className="space-y-2">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              2. Tap a Clean Physical Room
+              2. Pick a Clean Room
             </label>
             {walkInRooms.length === 0 ? (
               <div className="text-xs text-ink-muted">No rooms in this category.</div>
@@ -664,7 +664,7 @@ export default function FrontDeskDashboardPage() {
                 onChange={(e) => setWPayMethod(e.target.value as TransactionPaymentMethod)}
                 className={INPUT_CLASS}
               >
-                <option value="POS">POS Terminal</option>
+                <option value="POS">POS Card</option>
                 <option value="CASH">Cash</option>
                 <option value="BANK_TRANSFER">Bank Transfer</option>
               </select>
@@ -682,7 +682,7 @@ export default function FrontDeskDashboardPage() {
                 type="text"
                 value={wRef}
                 onChange={(e) => setWRef(e.target.value)}
-                placeholder="POS / Transfer Slip Ref (optional)"
+                placeholder="Receipt or Transfer Number (optional)"
                 className={`sm:col-span-2 ${INPUT_CLASS}`}
               />
             </div>
@@ -693,14 +693,14 @@ export default function FrontDeskDashboardPage() {
             disabled={submitting || !wRoomId}
             className="px-5 py-3 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover disabled:opacity-40 transition"
           >
-            {submitting ? 'Processing Walk-In...' : 'Complete Payment & Check In Guest'}
+            {submitting ? 'Checking guest in...' : 'Save Payment & Check In Guest'}
           </button>
         </form>
       ) : (
         <section className="space-y-3">
           {(data?.inHouseGuests ?? []).length === 0 ? (
             <div className="bg-surface-card rounded-2xl border border-surface-border p-6 text-center text-xs text-ink-muted">
-              No active checked-in guests right now.
+              No guests are staying in the hotel right now.
             </div>
           ) : (
             data?.inHouseGuests.map((g) => (
@@ -726,7 +726,7 @@ export default function FrontDeskDashboardPage() {
                   onClick={() => handleCheckOut(g.id, g.assignedRoom?.roomNumber)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-ink-inverse text-xs font-bold hover:bg-red-700 transition"
                 >
-                  <CheckCircle2 className="w-4 h-4" /> Check Out &amp; Alert Housekeeping
+                  <CheckCircle2 className="w-4 h-4" /> Check Out Guest
                 </button>
               </div>
             ))

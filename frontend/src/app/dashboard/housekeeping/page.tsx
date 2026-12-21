@@ -185,7 +185,7 @@ export default function HousekeepingDashboardPage() {
         <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
           <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
             <h3 className="font-serif text-base font-semibold text-ink-primary">
-              Recently Completed Turnovers
+              Recently Cleaned Rooms
             </h3>
             <span className="text-xs text-ink-muted">
               {data?.recentCleaned.length ?? 0} recent
@@ -199,7 +199,7 @@ export default function HousekeepingDashboardPage() {
               >
                 <span className="text-ink-primary">
                   <strong>Room {c.room.roomNumber}</strong>{' '}
-                  <span className="text-ink-muted">({c.room.floor})</span> &mdash; Verified by{' '}
+                  <span className="text-ink-muted">({c.room.floor})</span> &mdash; Cleaned by{' '}
                   <span className="font-medium">{c.cleanedStaff?.fullName || 'Housekeeping'}</span>
                 </span>
                 <span className="text-[11px] text-ink-muted whitespace-nowrap">

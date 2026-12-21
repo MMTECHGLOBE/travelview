@@ -11,18 +11,18 @@ export default function KitchenDashboardPage() {
 
   return (
     <DashboardShell
-      title="Kitchen & Departmental Operations"
-      subtitle="Culinary Desk • Food & Beverages • Store & Procurement Operations"
+      title="Kitchen & Store"
+      subtitle="Kitchen, food and drinks, and store work area"
       allowedRoles={['kitchen', 'procurement', 'food_and_beverage', 'branch_manager', 'super_admin']}
     >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex items-start justify-between gap-3">
           <div>
             <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-ink-muted">
-              Active Property
+              Hotel Branch
             </div>
             <div className="font-serif text-xl font-semibold text-ink-primary mt-1.5">
-              {staffProfile?.branch?.name || 'Corporate HQ (All Branches)'}
+              {staffProfile?.branch?.name || 'Head Office (All Branches)'}
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-[#EEF5F2] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] flex items-center justify-center flex-shrink-0">
@@ -33,7 +33,7 @@ export default function KitchenDashboardPage() {
         <div className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex items-start justify-between gap-3">
           <div>
             <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-ink-muted">
-              Assigned Department
+              Your Department
             </div>
             <div className="font-serif text-xl font-semibold text-[#144537] dark:text-[#8DD3BC] mt-1.5">
               {staffProfile?.department?.name ||
@@ -48,7 +48,7 @@ export default function KitchenDashboardPage() {
         <div className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex items-start justify-between gap-3">
           <div>
             <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-ink-muted">
-              Shift Officer on Duty
+              Staff on Duty
             </div>
             <div className="font-serif text-xl font-semibold text-ink-primary mt-1.5">
               {staffProfile?.fullName}
@@ -67,22 +67,21 @@ export default function KitchenDashboardPage() {
           </div>
           <div>
             <h2 className="font-serif text-lg font-semibold text-ink-primary">
-              Culinary &amp; Store Operations Workspace
+              Kitchen &amp; Store Desk
             </h2>
             <p className="text-[11px] text-ink-muted">
-              Branch-isolated departmental console for Kitchen, Room Service &amp; Procurement
+              Daily work area for kitchen, food and drinks, and store staff
             </p>
           </div>
         </div>
 
         <p className="text-xs sm:text-sm text-ink-muted leading-relaxed max-w-3xl">
-          Your departmental workspace is active and scoped to your assigned hotel property. Room
-          service tickets, banquet catering prep schedules, and store inventory requisitions are
-          coordinated directly through this console.
+          Your department desk is ready for your branch. Use this space to keep track of room
+          service orders, event food preparation, and store supplies.
         </p>
 
         <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#134738] dark:text-[#8DD3BC] bg-[#E9F3EF] dark:bg-[#113036] border border-[#CBE2D9] dark:border-[#1E4D3E] px-3.5 py-2 rounded-xl">
-          <ShieldCheck className="w-4 h-4" /> Property Clearance Active
+          <ShieldCheck className="w-4 h-4" /> Department Access Active
         </div>
       </section>
     </DashboardShell>

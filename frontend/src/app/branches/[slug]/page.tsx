@@ -50,7 +50,7 @@ function BranchDetailContent() {
       setBranch(branchData);
       setCategories(availData.categories);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load branch details.');
+      setError(err instanceof Error ? err.message : 'Could not load hotel details. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -133,7 +133,7 @@ function BranchDetailContent() {
                 onClick={loadBranchAndAvailability}
                 className="w-full min-h-[46px] rounded-xl bg-brand-action text-ink-inverse font-bold text-xs uppercase tracking-wider hover:bg-brand-action-hover transition shadow-sm"
               >
-                Refresh Availability
+                Check Rooms
               </button>
             </div>
           </div>
@@ -143,20 +143,20 @@ function BranchDetailContent() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-surface-border pb-3">
             <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink-primary">
-              Room Categories
+              Available Room Types
             </h2>
             <span className="text-xs text-ink-muted">
-              Physical room numbers are assigned by Front Desk at check-in
+              Your room number will be given to you at reception when you arrive
             </span>
           </div>
 
           {loading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-brand-action text-sm font-medium">
-              <Loader2 className="w-5 h-5 animate-spin" /> Checking real-time inventory...
+              <Loader2 className="w-5 h-5 animate-spin" /> Checking available rooms...
             </div>
           ) : categories.length === 0 ? (
             <div className="rounded-2xl bg-surface-card border border-surface-border p-8 text-center text-sm text-ink-muted">
-              No room categories match {guests} guest(s) at this branch.
+              No rooms fit {guests} guest(s) at this hotel.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -190,7 +190,7 @@ function BranchDetailContent() {
                       >
                         {cat.isAvailable
                           ? `${cat.availableCount} room${cat.availableCount > 1 ? 's' : ''} left`
-                          : 'Sold Out for selected dates'}
+                          : 'Fully booked for these dates'}
                       </span>
                     </div>
 
@@ -250,7 +250,7 @@ function BranchDetailContent() {
         {branch?.galleryImages && branch.galleryImages.length > 1 && (
           <section className="space-y-3">
             <h2 className="font-serif text-lg sm:text-xl font-bold text-ink-primary">
-              Property Gallery
+              Hotel Photos
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {branch.galleryImages.map((imgUrl, idx) => (
@@ -268,12 +268,12 @@ function BranchDetailContent() {
         {branch?.policies && (
           <section className="rounded-2xl bg-surface-card border border-surface-border border-l-4 border-l-brand-action p-5 sm:p-6 space-y-3 shadow-sm">
             <h3 className="font-serif text-lg font-bold text-ink-primary flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-brand-action" /> Branch Policies
+              <CheckCircle2 className="w-5 h-5 text-brand-action" /> Hotel Rules &amp; Information
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-ink-muted">
               <div>
                 <div className="text-ink-primary font-bold uppercase text-[10px]">
-                  Check-In / Out
+                  Check-In &amp; Check-Out
                 </div>
                 <p className="mt-1">
                   Check-in from {branch.policies.checkInTime || '14:00'} • Check-out by{' '}
@@ -292,8 +292,8 @@ function BranchDetailContent() {
                   Payment Options
                 </div>
                 <p className="mt-1">
-                  Paystack Online (Card / Transfer / USSD)
-                  {branch.policies.allowPayAtHotel !== false ? ' & Pay at Hotel' : ''}.
+                  Pay Online (Card, Bank Transfer, or USSD)
+                  {branch.policies.allowPayAtHotel !== false ? ' or Pay at Hotel' : ''}.
                 </p>
               </div>
             </div>

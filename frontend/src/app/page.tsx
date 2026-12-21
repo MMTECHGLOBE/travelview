@@ -75,7 +75,7 @@ export default function HomePage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSlug) {
-      setBranchHint('Please choose a destination branch first');
+      setBranchHint('Please choose a hotel location first');
       setBranchAttention(true);
       setBranchMenuOpen(true);
       setTimeout(() => setBranchAttention(false), 500);
@@ -119,7 +119,7 @@ export default function HomePage() {
             phone: '+234 903 338 8912',
             email: settings.contactEmail,
             description:
-              'Flagship full-service hotel in Damaturu GRA featuring 8 refined room categories from Economy to Signature Apartment.',
+              'A comfortable hotel in Damaturu GRA with 8 room types, from Economy rooms to spacious Apartments.',
             heroImage: '/hero-main.jpg',
             galleryImages: [],
             policies: {},
@@ -135,7 +135,7 @@ export default function HomePage() {
             phone: settings.contactPhone,
             email: settings.contactEmail,
             description:
-              'Executive hospitality destination in New GRA, Gombe tailored for business travelers, NGOs, and diplomatic guests.',
+              'A quiet, comfortable hotel in New GRA, Gombe for business travelers and family stays.',
             heroImage: '/experience-story.jpg',
             galleryImages: [],
             policies: {},
@@ -182,7 +182,7 @@ export default function HomePage() {
           >
             <div className="space-y-1 relative" ref={dropdownRef}>
               <label className="text-[10px] uppercase tracking-wider text-slate-500 font-bold flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-[#166970]" /> Destination Branch
+                <MapPin className="w-3 h-3 text-[#166970]" /> Hotel Location
               </label>
 
               <button
@@ -202,7 +202,7 @@ export default function HomePage() {
                 }`}
               >
                 <span className={`truncate ${selectedBranch ? 'text-[#091E32] font-semibold' : 'text-slate-500'}`}>
-                  {selectedBranch ? `${selectedBranch.name} (${selectedBranch.state})` : 'Select a branch...'}
+                  {selectedBranch ? `${selectedBranch.name} (${selectedBranch.state})` : 'Choose a hotel...'}
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-[#166970] flex-shrink-0 transition-transform ${
@@ -228,7 +228,7 @@ export default function HomePage() {
                       !selectedSlug ? 'bg-slate-100 text-[#166970] font-bold' : 'text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <span>All Destinations</span>
+                    <span>All Hotels</span>
                     {!selectedSlug && <Check className="w-3.5 h-3.5 text-[#166970]" />}
                   </button>
                   <div className="h-px bg-slate-100 my-1" />
@@ -514,7 +514,7 @@ export default function HomePage() {
                     <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
                       <span className="text-slate-500">{branch.phone}</span>
                       <span className="text-[#091E32] font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 group-hover:text-[#166970] transition">
-                        Explore Rooms <ArrowRight className="w-3.5 h-3.5" />
+                        View Rooms <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
                   </div>

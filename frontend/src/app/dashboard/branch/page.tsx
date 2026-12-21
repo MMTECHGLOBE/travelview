@@ -184,10 +184,10 @@ function BranchManagerContent() {
       });
       setCatName('');
       setCatRate('');
-      setFeedback({ type: 'ok', text: `Room category "${catName}" created.` });
+      setFeedback({ type: 'ok', text: `Room type "${catName}" has been added.` });
       await loadBranchWorkspace();
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Category creation failed.' });
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not add room type.' });
     }
   };
 
@@ -212,7 +212,7 @@ function BranchManagerContent() {
         ...prev.filter((u) => !isStockPlaceholderImage(u)),
         ...encoded,
       ]);
-      setFeedback({ type: 'ok', text: `Added ${encoded.length} photo(s) (stock placeholders removed). Click Save Photos to publish.` });
+      setFeedback({ type: 'ok', text: `Added ${encoded.length} photo(s). Click Save Photos to update the website.` });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Image upload failed.' });
     }
@@ -255,7 +255,7 @@ function BranchManagerContent() {
     if (Number.isNaN(rate) || rate <= 0) return;
     try {
       await updateOpsCategory(cat.id, { branchId: selectedBranchId, basePricePerNight: rate });
-      setFeedback({ type: 'ok', text: `Updated ${cat.name} nightly rate to ${formatNaira(rate)}.` });
+      setFeedback({ type: 'ok', text: `Updated ${cat.name} price to ${formatNaira(rate)} per night.` });
       await loadBranchWorkspace();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Rate update failed.' });
@@ -275,7 +275,7 @@ function BranchManagerContent() {
         status: 'AVAILABLE',
       });
       setRoomNumber('');
-      setFeedback({ type: 'ok', text: `Physical room ${roomNumber} added.` });
+      setFeedback({ type: 'ok', text: `Room ${roomNumber} has been added.` });
       await loadBranchWorkspace();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to add room.' });
@@ -298,8 +298,8 @@ function BranchManagerContent() {
       setFeedback({
         type: 'ok',
         text: turningOn
-          ? `Room ${room.roomNumber} moved to MAINTENANCE (excluded from online inventory).`
-          : `Room ${room.roomNumber} restored to AVAILABLE.`,
+          ? `Room ${room.roomNumber} is now under repair and hidden from online bookings.`
+          : `Room ${room.roomNumber} is now open and ready for guests.`,
       });
       await loadBranchWorkspace();
     } catch (err) {
@@ -330,14 +330,14 @@ function BranchManagerContent() {
 
   return (
     <DashboardShell
-      title="Branch Manager Console"
-      subtitle="Room Categories, Physical Room Inventory, Maintenance Locks & Branch Staff"
+      title="Branch Operations"
+      subtitle="Manage rooms, prices, photos, and branch staff"
       allowedRoles={['branch_manager', 'super_admin']}
     >
       {isSuperAdmin && branches.length > 0 && (
         <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-3.5 shadow-luxury flex flex-wrap items-center justify-between gap-3">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-            Super Admin Property Switcher
+            Choose a Branch
           </span>
           <select
             value={selectedBranchId}
@@ -378,10 +378,10 @@ function BranchManagerContent() {
               <div>
                 <h2 className="font-bold text-sm text-ink-primary flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-brand-action" />
-                  {activeBranch.name} — Property Cover Photo
+                  {activeBranch.name} — Main Hotel Photo
                 </h2>
                 <p className="text-[11px] text-ink-muted">
-                  Displayed on the Homepage property cards and the {activeBranch.name} banner.
+                  This photo appears on the homepage and at the top of the {activeBranch.name} page.
                 </p>
               </div>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-action text-ink-inverse text-xs font-bold cursor-pointer hover:bg-brand-action-hover transition">
@@ -400,7 +400,7 @@ function BranchManagerContent() {
                 type="text"
                 value={branchHeroDraft}
                 onChange={(e) => setBranchHeroDraft(e.target.value)}
-                placeholder="Paste image URL (https://...) or upload above"
+                placeholder="Paste a photo link (https://...) or upload above"
                 className={`flex-1 ${INPUT_CLASS}`}
               />
               <button
@@ -425,10 +425,10 @@ function BranchManagerContent() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
           { label: 'Total Rooms', val: allRooms.length },
-          { label: 'Available (Clean)', val: allRooms.filter((r) => r.status === 'AVAILABLE').length },
-          { label: 'Occupied', val: allRooms.filter((r) => r.status === 'OCCUPIED').length },
-          { label: 'Dirty (Housekeeping)', val: allRooms.filter((r) => r.status === 'DIRTY').length },
-          { label: 'Maintenance', val: allRooms.filter((r) => r.status === 'MAINTENANCE').length },
+          { label: 'Clean & Ready', val: allRooms.filter((r) => r.status === 'AVAILABLE').length },
+          { label: 'Guest Inside', val: allRooms.filter((r) => r.status === 'OCCUPIED').length },
+          { label: 'Needs Cleaning', val: allRooms.filter((r) => r.status === 'DIRTY').length },
+          { label: 'Under Repair', val: allRooms.filter((r) => r.status === 'MAINTENANCE').length },
         ].map((k) => (
           <div key={k.label} className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury">
             <div className="text-[10px] uppercase tracking-[0.14em] text-ink-muted font-semibold">{k.label}</div>
@@ -444,7 +444,7 @@ function BranchManagerContent() {
           className="bg-surface-card rounded-2xl border border-surface-border p-5 space-y-3 shadow-sm"
         >
           <h2 className="font-bold text-sm text-ink-primary flex items-center gap-2">
-            <Plus className="w-4 h-4 text-brand-action" /> Add Room Category
+            <Plus className="w-4 h-4 text-brand-action" /> Add Room Type
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input
@@ -452,7 +452,7 @@ function BranchManagerContent() {
               required
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
-              placeholder="Category Name"
+              placeholder="Room Type Name"
               className={INPUT_CLASS}
             />
             <input
@@ -461,7 +461,7 @@ function BranchManagerContent() {
               min={1000}
               value={catRate}
               onChange={(e) => setCatRate(e.target.value)}
-              placeholder="Nightly Rate (₦)"
+              placeholder="Price per Night (₦)"
               className={INPUT_CLASS}
             />
             <input
@@ -479,7 +479,7 @@ function BranchManagerContent() {
             type="submit"
             className="px-4 py-2 rounded-xl bg-brand-action hover:bg-brand-action-hover text-ink-inverse text-xs font-bold transition"
           >
-            Create Category
+            Add Room Type
           </button>
         </form>
 
@@ -488,7 +488,7 @@ function BranchManagerContent() {
           className="bg-surface-card rounded-2xl border border-surface-border p-5 space-y-3 shadow-sm"
         >
           <h2 className="font-bold text-sm text-ink-primary flex items-center gap-2">
-            <BedDouble className="w-4 h-4 text-brand-action" /> Add Physical Room Number
+            <BedDouble className="w-4 h-4 text-brand-action" /> Add a Room
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <select
@@ -521,7 +521,7 @@ function BranchManagerContent() {
             type="submit"
             className="px-4 py-2 rounded-xl bg-brand-action hover:bg-brand-action-hover text-ink-inverse text-xs font-bold transition"
           >
-            Add Physical Room
+            Add Room
           </button>
         </form>
       </div>
@@ -551,7 +551,7 @@ function BranchManagerContent() {
                   onClick={() => handleQuickRateUpdate(cat)}
                   className="px-3 py-1.5 rounded-lg border border-surface-border text-xs font-semibold text-brand-action hover:border-brand-action hover:bg-brand-action-subtle transition"
                 >
-                  Edit Rate
+                  Change Price
                 </button>
               </div>
             </div>
@@ -560,7 +560,7 @@ function BranchManagerContent() {
               <div className="p-4 rounded-xl bg-surface-canvas border border-surface-border space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-bold text-ink-primary">
-                    {cat.name} — Room Gallery Photos
+                    {cat.name} — Room Photos
                   </div>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-action text-ink-inverse text-xs font-bold cursor-pointer hover:bg-brand-action-hover transition">
                     <Upload className="w-3.5 h-3.5" />
@@ -580,7 +580,7 @@ function BranchManagerContent() {
                     type="url"
                     value={newImageUrl}
                     onChange={(e) => setNewImageUrl(e.target.value)}
-                    placeholder="Or paste an image URL (https://...)"
+                    placeholder="Or paste a photo link (https://...)"
                     className={`flex-1 ${INPUT_CLASS}`}
                   />
                   <button
@@ -588,13 +588,13 @@ function BranchManagerContent() {
                     onClick={handleAddImageUrl}
                     className="px-3 py-2 rounded-xl border border-surface-border bg-surface-card text-xs font-semibold text-ink-primary hover:border-brand-action transition"
                   >
-                    Add URL
+                    Add Link
                   </button>
                 </div>
 
                 {draftImages.length === 0 ? (
                   <div className="text-xs text-ink-muted py-3 text-center">
-                    No photos yet. Upload real room photos or paste an image URL above.
+                    No photos yet. Upload room photos or paste a photo link above.
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
@@ -610,12 +610,12 @@ function BranchManagerContent() {
                         />
                         {idx === 0 && !isStockPlaceholderImage(imgUrl) && (
                           <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-brand-navy text-ink-inverse text-[9px] font-bold">
-                            COVER
+                            MAIN
                           </span>
                         )}
                         {isStockPlaceholderImage(imgUrl) && (
                           <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-bold">
-                            STOCK
+                            SAMPLE
                           </span>
                         )}
                         <div className="p-1.5 flex items-center justify-between gap-1 bg-surface-card">
@@ -630,10 +630,10 @@ function BranchManagerContent() {
                               }
                               className="text-[10px] font-semibold text-brand-action hover:underline"
                             >
-                              Set Cover
+                              Make Main
                             </button>
                           ) : (
-                            <span className="text-[10px] text-ink-muted">Primary</span>
+                            <span className="text-[10px] text-ink-muted">Main Photo</span>
                           )}
                           <button
                             type="button"
@@ -703,7 +703,13 @@ function BranchManagerContent() {
                           : 'text-red-700 dark:text-red-400'
                       }`}
                     >
-                      {room.status}
+                      {room.status === 'AVAILABLE'
+                        ? 'Clean & Ready'
+                        : room.status === 'OCCUPIED'
+                        ? 'Guest Inside'
+                        : room.status === 'DIRTY'
+                        ? 'Needs Cleaning'
+                        : 'Under Repair'}
                     </div>
                   </div>
                   {room.status !== 'OCCUPIED' && (
@@ -713,7 +719,7 @@ function BranchManagerContent() {
                       className="inline-flex items-center justify-center gap-1 py-1 rounded-lg bg-surface-card border border-surface-border text-[10px] font-semibold text-ink-primary hover:border-brand-action hover:text-brand-action transition"
                     >
                       <Wrench className="w-3 h-3" />
-                      {room.status === 'MAINTENANCE' ? 'Restore' : 'Maint.'}
+                      {room.status === 'MAINTENANCE' ? 'Make Ready' : 'Repair'}
                     </button>
                   )}
                 </div>
@@ -726,7 +732,7 @@ function BranchManagerContent() {
       {/* Branch Staff Manager */}
       <section className="bg-surface-card rounded-2xl border border-surface-border p-5 space-y-4 shadow-sm">
         <h2 className="font-bold text-sm text-ink-primary flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-brand-action" /> Branch Staff &amp; Department Access
+          <UserPlus className="w-4 h-4 text-brand-action" /> Branch Staff
         </h2>
 
         <form onSubmit={handleInviteStaff} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -780,7 +786,7 @@ function BranchManagerContent() {
                       : 'bg-brand-action-subtle text-brand-action hover:bg-brand-action hover:text-ink-inverse'
                   }`}
                 >
-                  {m.isActive ? <><UserX className="w-3 h-3" /> Revoke</> : <><UserCheck className="w-3 h-3" /> Activate</>}
+                  {m.isActive ? <><UserX className="w-3 h-3" /> Disable</> : <><UserCheck className="w-3 h-3" /> Enable</>}
                 </button>
               )}
             </div>

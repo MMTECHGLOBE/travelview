@@ -32,7 +32,7 @@ interface NavLink {
   label: string;
   description: string;
   href: string;
-  group: 'Executive' | 'Property Operations' | 'Account';
+  group: 'Head Office' | 'Hotel Operations' | 'Account';
   roles: StaffRole[];
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -40,63 +40,63 @@ interface NavLink {
 const DASHBOARD_LINKS: NavLink[] = [
   {
     label: 'Corporate HQ',
-    description: 'Portfolio & RBAC',
+    description: 'Branches & Staff',
     href: '/dashboard/corporate',
-    group: 'Executive',
+    group: 'Head Office',
     roles: ['super_admin', 'corporate_viewer'],
     icon: LayoutDashboard,
   },
   {
     label: 'Website & Brand CMS',
-    description: 'Live Storefront Editor',
+    description: 'Edit Website & Photos',
     href: '/dashboard/branding',
-    group: 'Executive',
+    group: 'Head Office',
     roles: ['super_admin'],
     icon: Palette,
   },
   {
     label: 'Branch Operations',
-    description: 'Rooms, Rates & Photos',
+    description: 'Rooms, Prices & Photos',
     href: '/dashboard/branch',
-    group: 'Property Operations',
+    group: 'Hotel Operations',
     roles: ['super_admin', 'branch_manager'],
     icon: Building2,
   },
   {
     label: 'Front Desk',
-    description: 'Check-In & Room Board',
+    description: 'Check-In & Rooms',
     href: '/dashboard/front-desk',
-    group: 'Property Operations',
+    group: 'Hotel Operations',
     roles: ['super_admin', 'branch_manager', 'front_desk'],
     icon: DoorOpen,
   },
   {
     label: 'Housekeeping',
-    description: 'Room Turnover Queue',
+    description: 'Room Cleaning',
     href: '/dashboard/housekeeping',
-    group: 'Property Operations',
+    group: 'Hotel Operations',
     roles: ['super_admin', 'branch_manager', 'housekeeping'],
     icon: Sparkles,
   },
   {
     label: 'Accounts & Finance',
-    description: 'Verified Ledger & CSV',
+    description: 'Payments & Reports',
     href: '/dashboard/accounts',
-    group: 'Property Operations',
+    group: 'Hotel Operations',
     roles: ['super_admin', 'corporate_viewer', 'branch_manager', 'accounts'],
     icon: Receipt,
   },
   {
     label: 'Kitchen & Ops',
-    description: 'Department Desk',
+    description: 'Kitchen & Store',
     href: '/dashboard/kitchen',
-    group: 'Property Operations',
+    group: 'Hotel Operations',
     roles: ['super_admin', 'branch_manager', 'kitchen', 'procurement', 'food_and_beverage'],
     icon: ChefHat,
   },
   {
     label: 'My Profile',
-    description: 'Photo & Account Details',
+    description: 'Photo & Details',
     href: '/dashboard/profile',
     group: 'Account',
     roles: [...STAFF_ROLES],
@@ -104,7 +104,7 @@ const DASHBOARD_LINKS: NavLink[] = [
   },
 ];
 
-const NAV_GROUPS: Array<NavLink['group']> = ['Executive', 'Property Operations', 'Account'];
+const NAV_GROUPS: Array<NavLink['group']> = ['Head Office', 'Hotel Operations', 'Account'];
 
 interface DashboardShellProps {
   title: string;
@@ -181,7 +181,7 @@ export function DashboardShell({
           <Loader2 className="w-5 h-5 animate-spin text-[#C5A059]" />
         </div>
         <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          Verifying Workspace Clearance
+          Loading your dashboard...
         </span>
       </div>
     );

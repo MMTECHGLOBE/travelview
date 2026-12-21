@@ -19,7 +19,7 @@ import {
   lookupBooking,
   modifyBooking,
 } from '@/lib/api';
-import { formatNaira } from '@/lib/utils';
+import { formatBookingStatus, formatNaira, formatPaymentMethod, formatPaymentStatus } from '@/lib/utils';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { PublicFooter } from '@/components/PublicFooter';
 import { LuxuryDateRangePicker } from '@/components/LuxuryDateRangePicker';
@@ -63,7 +63,11 @@ export default function ManageBookingPage() {
       const data = await lookupBooking(ref.trim().toUpperCase(), contact.trim());
       setBooking(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Reservation not found.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'We could not find a booking with those details. Please check your code and try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -120,9 +124,9 @@ export default function ManageBookingPage() {
 
       setBooking(updated);
       setIsEditing(false);
-      setNotice('Your reservation details and dates have been updated!');
+      setNotice('Your booking has been updated!');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update reservation.');
+      setError(err instanceof Error ? err.message : 'Could not update your booking. Please try again.');
     } finally {
       setSavingEdit(false);
     }
@@ -138,7 +142,7 @@ export default function ManageBookingPage() {
       setBooking({ ...booking, bookingStatus: 'CANCELLED' });
       setIsEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to cancel reservation.');
+      setError(err instanceof Error ? err.message : 'Could not cancel your booking. Please try again.');
     } finally {
       setCancelling(false);
     }
@@ -171,6 +175,9 @@ export default function ManageBookingPage() {
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
             Manage Bookings
           </h1>
+          <p className="text-xs text-ink-muted">
+            Enter your booking code and email or phone number to view, change, or cancel your booking.
+          </p>
         </div>
 
         <form
@@ -183,7 +190,7 @@ export default function ManageBookingPage() {
               required
               value={ref}
               onChange={(e) => setRef(e.target.value)}
-              placeholder="Booking Ref (e.g. DMT-2026-849201)"
+              placeholder="Booking Code (e.g. DMT-2026-849201)"
               className="rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-3 text-sm text-ink-primary uppercase placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
             />
             <input
@@ -191,7 +198,7 @@ export default function ManageBookingPage() {
               required
               value={contact}
               onChange={(e) => setContact(e.target.value)}
-              placeholder="Guest Email or Phone"
+              placeholder="Your Email or Phone Number"
               className="rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-3 text-sm text-ink-primary placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
             />
           </div>
@@ -202,7 +209,7 @@ export default function ManageBookingPage() {
             className="w-full min-h-[46px] rounded-xl bg-brand-action text-ink-inverse font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-brand-action-hover transition shadow-sm"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-            <span>Retrieve Reservation</span>
+            <span>Find My Booking</span>
           </button>
         </form>
 
@@ -225,14 +232,14 @@ export default function ManageBookingPage() {
             <div className="flex items-start justify-between gap-3 border-b border-surface-border pb-4">
               <div>
                 <div className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">
-                  Booking Reference
+                  Booking Code
                 </div>
                 <div className="font-mono text-2xl font-black text-ink-primary">
                   {booking.bookingRef}
                 </div>
               </div>
               <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-brand-action-subtle text-brand-action border border-brand-action/30">
-                {booking.bookingStatus}
+                {formatBookingStatus(booking.bookingStatus)}
               </span>
             </div>
 
@@ -244,7 +251,7 @@ export default function ManageBookingPage() {
                     <span className="font-semibold text-ink-primary">{booking.branch?.name}</span>
                   </div>
                   <div>
-                    <span className="text-ink-muted block">Room Category</span>
+                    <span className="text-ink-muted block">Room Type</span>
                     <span className="font-semibold text-ink-primary">
                       {booking.category?.name}
                       {booking.assignedRoom ? ` (Room ${booking.assignedRoom.roomNumber})` : ''}
@@ -271,7 +278,7 @@ export default function ManageBookingPage() {
                   <div>
                     <span className="text-ink-muted block">Payment &amp; Total</span>
                     <span className="font-semibold text-ink-primary block">
-                      {booking.paymentMethod} • {booking.paymentStatus}
+                      {formatPaymentMethod(booking.paymentMethod)} • {formatPaymentStatus(booking.paymentStatus)}
                     </span>
                     <span className="font-bold text-ink-primary text-sm">
                       {formatNaira(booking.totalAmount)}
@@ -286,7 +293,7 @@ export default function ManageBookingPage() {
                       onClick={openEditPanel}
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover transition"
                     >
-                      <Edit3 className="w-4 h-4" /> Edit Guest Info &amp; Dates
+                      <Edit3 className="w-4 h-4" /> Change Details or Dates
                     </button>
                   )}
 
@@ -306,7 +313,7 @@ export default function ManageBookingPage() {
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-ink-inverse text-xs font-bold disabled:opacity-50 transition"
                     >
                       <XCircle className="w-4 h-4" />
-                      {cancelling ? 'Cancelling...' : 'Cancel Reservation'}
+                      {cancelling ? 'Cancelling...' : 'Cancel Booking'}
                     </button>
                   )}
                 </div>
@@ -315,7 +322,7 @@ export default function ManageBookingPage() {
               <form onSubmit={handleSaveEdit} className="space-y-4 animate-fade-in-up">
                 <div className="flex items-center justify-between">
                   <h2 className="font-serif text-lg font-bold text-ink-primary">
-                    Edit Guest Info &amp; Reschedule Dates
+                    Change Your Details or Dates
                   </h2>
                   <button
                     type="button"
@@ -417,7 +424,7 @@ export default function ManageBookingPage() {
                     ) : (
                       <Save className="w-4 h-4" />
                     )}
-                    <span>{savingEdit ? 'Saving...' : 'Save Booking Changes'}</span>
+                    <span>{savingEdit ? 'Saving...' : 'Save Changes'}</span>
                   </button>
 
                   <button
@@ -425,7 +432,7 @@ export default function ManageBookingPage() {
                     onClick={() => setIsEditing(false)}
                     className="px-4 py-2.5 rounded-xl border border-surface-border text-xs font-semibold text-ink-muted hover:text-ink-primary"
                   >
-                    Cancel Edit
+                    Go Back
                   </button>
                 </div>
               </form>

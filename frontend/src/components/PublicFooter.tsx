@@ -46,7 +46,7 @@ export function PublicFooter() {
 
           <div className="space-y-2.5">
             <div className="font-bold uppercase tracking-[0.2em] text-[10px] text-[#091E32]">
-              Reservations
+              Bookings &amp; Contact
             </div>
             <p className="text-slate-600">Damaturu Desk: +234 903 338 8912</p>
             {settings.whatsappNumber && (
@@ -58,7 +58,7 @@ export function PublicFooter() {
 
           <div className="space-y-2.5">
             <div className="font-bold uppercase tracking-[0.2em] text-[10px] text-[#091E32]">
-              Our Properties
+              Our Hotels
             </div>
             <ul className="space-y-2 font-medium text-[#091E32]">
               <li>
