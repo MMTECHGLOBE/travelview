@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isStockPlaceholderImage } from '@citystar/shared';
-import { BedDouble, Check, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
+import { BedDouble, Building2, Check, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
@@ -32,7 +32,7 @@ const BRANCH_INVITABLE_ROLES: StaffRole[] = [
 ];
 
 const INPUT_CLASS =
-  'h-9 px-3 rounded-md border border-surface-border bg-surface-card text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-1 focus:ring-brand-action transition-colors duration-150 ease-out';
+  'px-3 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25 transition';
 
 async function compressImageToDataUri(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -330,17 +330,19 @@ function BranchManagerContent() {
 
   return (
     <DashboardShell
-      title="Branch Operations"
-      subtitle="Room categories, room inventory, maintenance, and branch staff"
+      title="Branch Manager Console"
+      subtitle="Room Categories, Physical Room Inventory, Maintenance Locks & Branch Staff"
       allowedRoles={['branch_manager', 'super_admin']}
     >
       {isSuperAdmin && branches.length > 0 && (
-        <div className="bg-surface-card rounded-lg border border-surface-border px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-medium text-ink-muted">Branch</span>
+        <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-3.5 shadow-luxury flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            Super Admin Property Switcher
+          </span>
           <select
             value={selectedBranchId}
             onChange={(e) => setSelectedBranchId(e.target.value)}
-            className="h-8 px-3 rounded-md border border-surface-border text-xs font-medium bg-surface-card text-ink-primary focus:outline-none focus:border-brand-action"
+            className="px-3.5 py-2 rounded-xl border border-surface-border text-xs font-semibold bg-surface-canvas text-ink-primary focus:outline-none focus:border-[#1B5A48]"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>{b.name} ({b.state})</option>
@@ -351,20 +353,20 @@ function BranchManagerContent() {
 
       {feedback && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border ${
+          className={`p-3.5 rounded-xl text-xs font-medium border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
-              : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+              ? 'bg-brand-action-subtle border-brand-action/35 text-ink-primary'
+              : 'bg-red-50 border-red-200 text-red-700'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      {/* Branch Property Cover Photo */}
+      {/* Branch Property Cover Photo (Homepage & Branch Hero) */}
       {activeBranch && (
-        <section className="bg-surface-card rounded-lg border border-surface-border p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div className="w-full sm:w-44 h-28 rounded-md overflow-hidden border border-surface-border bg-surface-canvas flex-shrink-0">
+        <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex flex-col sm:flex-row items-start sm:items-center gap-5">
+          <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden border border-surface-border bg-surface-canvas flex-shrink-0">
             <img
               src={branchHeroDraft || '/hero-main.jpg'}
               alt={activeBranch.name}
@@ -374,16 +376,17 @@ function BranchManagerContent() {
           <div className="flex-1 w-full space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
-                  {activeBranch.name} cover photo
+                <h2 className="font-bold text-sm text-ink-primary flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-brand-action" />
+                  {activeBranch.name} — Property Cover Photo
                 </h2>
-                <p className="text-xs text-ink-muted">
-                  Shown on the homepage property list and branch page.
+                <p className="text-[11px] text-ink-muted">
+                  Displayed on the Homepage property cards and the {activeBranch.name} banner.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-brand-action text-ink-inverse text-xs font-medium cursor-pointer hover:bg-brand-action-hover transition-colors duration-150 ease-out">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-action text-ink-inverse text-xs font-bold cursor-pointer hover:bg-brand-action-hover transition">
                 <Upload className="w-3.5 h-3.5" />
-                <span>Upload photo</span>
+                <span>Upload Photo</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -397,21 +400,21 @@ function BranchManagerContent() {
                 type="text"
                 value={branchHeroDraft}
                 onChange={(e) => setBranchHeroDraft(e.target.value)}
-                placeholder="Image URL or upload above"
+                placeholder="Paste image URL (https://...) or upload above"
                 className={`flex-1 ${INPUT_CLASS}`}
               />
               <button
                 type="button"
                 disabled={savingBranchHero}
                 onClick={handleSaveBranchHero}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-50 transition-colors duration-150 ease-out whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-navy text-ink-inverse text-xs font-bold hover:bg-brand-navy-hover disabled:opacity-50 transition whitespace-nowrap"
               >
                 {savingBranchHero ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Check className="w-3.5 h-3.5" />
                 )}
-                <span>Save photo</span>
+                <span>Save Branch Photo</span>
               </button>
             </div>
           </div>
@@ -421,15 +424,15 @@ function BranchManagerContent() {
       {/* Inventory KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: 'Total rooms', val: allRooms.length },
-          { label: 'Available', val: allRooms.filter((r) => r.status === 'AVAILABLE').length },
+          { label: 'Total Rooms', val: allRooms.length },
+          { label: 'Available (Clean)', val: allRooms.filter((r) => r.status === 'AVAILABLE').length },
           { label: 'Occupied', val: allRooms.filter((r) => r.status === 'OCCUPIED').length },
-          { label: 'Needs cleaning', val: allRooms.filter((r) => r.status === 'DIRTY').length },
+          { label: 'Dirty (Housekeeping)', val: allRooms.filter((r) => r.status === 'DIRTY').length },
           { label: 'Maintenance', val: allRooms.filter((r) => r.status === 'MAINTENANCE').length },
         ].map((k) => (
-          <div key={k.label} className="bg-surface-card rounded-lg border border-surface-border p-4 space-y-1">
-            <div className="text-xs text-ink-muted">{k.label}</div>
-            <div className="text-2xl font-semibold tracking-tight text-ink-primary tabular-nums">{k.val}</div>
+          <div key={k.label} className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury">
+            <div className="text-[10px] uppercase tracking-[0.14em] text-ink-muted font-semibold">{k.label}</div>
+            <div className="font-serif text-2xl font-semibold text-ink-primary mt-1.5 tabular-nums">{k.val}</div>
           </div>
         ))}
       </div>

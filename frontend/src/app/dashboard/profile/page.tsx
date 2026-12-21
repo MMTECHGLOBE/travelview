@@ -1,16 +1,28 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Camera, Loader2, Trash2 } from 'lucide-react';
+import {
+  Briefcase,
+  Building2,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  Mail,
+  Phone,
+  Save,
+  ShieldCheck,
+  Trash2,
+  User,
+} from 'lucide-react';
 import { ROLE_LABELS, STAFF_ROLES } from '@citystar/shared';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { changeOwnPassword, updateOwnProfile } from '@/lib/api';
 
 const FIELD_CLASS =
-  'w-full h-9 px-3 rounded-md border border-surface-border bg-surface-card text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-1 focus:ring-brand-action transition-colors duration-150 ease-out';
-
-const LABEL_CLASS = 'block text-xs font-medium text-ink-primary';
+  'w-full px-3.5 py-2.5 rounded-xl border border-[#E5E1D8] dark:border-[#1E354B] bg-[#FAF9F6] dark:bg-[#0B1B29] text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-[#1B5A48] focus:ring-2 focus:ring-[#1B5A48]/20 transition';
 
 async function compressAvatarToSquareDataUri(file: File, size = 480): Promise<string> {
   const raw = await new Promise<string>((resolve, reject) => {
@@ -62,6 +74,7 @@ export default function StaffProfilePage() {
     text: string;
   } | null>(null);
 
+  // Password Form
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -96,7 +109,10 @@ export default function StaffProfilePage() {
       setAvatarUrl(compressed);
       const updated = await updateOwnProfile({ avatarUrl: compressed });
       applyMeState(updated);
-      setProfileFeedback({ type: 'ok', text: 'Profile photo updated.' });
+      setProfileFeedback({
+        type: 'ok',
+        text: 'Profile photo uploaded and updated across your dashboard!',
+      });
     } catch (err) {
       setProfileFeedback({
         type: 'err',
@@ -138,11 +154,14 @@ export default function StaffProfilePage() {
         avatarUrl,
       });
       applyMeState(updated);
-      setProfileFeedback({ type: 'ok', text: 'Profile details saved.' });
+      setProfileFeedback({
+        type: 'ok',
+        text: 'Your profile details have been updated.',
+      });
     } catch (err) {
       setProfileFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to save profile details.',
+        text: err instanceof Error ? err.message : 'Failed to update profile details.',
       });
     } finally {
       setSavingProfile(false);
@@ -168,7 +187,10 @@ export default function StaffProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPasswordFeedback({ type: 'ok', text: 'Password updated.' });
+      setPasswordFeedback({
+        type: 'ok',
+        text: 'Your account password has been updated securely.',
+      });
     } catch (err) {
       setPasswordFeedback({
         type: 'err',
@@ -182,7 +204,7 @@ export default function StaffProfilePage() {
   const joinedDate = staffProfile?.createdAt
     ? new Date(staffProfile.createdAt).toLocaleDateString('en-US', {
         year: 'numeric',
-        month: 'short',
+        month: 'long',
         day: 'numeric',
       })
     : '—';
@@ -190,117 +212,177 @@ export default function StaffProfilePage() {
   return (
     <DashboardShell
       title="My Profile"
-      subtitle="Account details, profile photo, and password"
+      subtitle="Personal Identity, Profile Photo, Contact Details & Account Security"
       allowedRoles={[...STAFF_ROLES]}
     >
-      {/* Profile Identity Header */}
-      <section className="bg-surface-card rounded-lg border border-surface-border p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <div className="flex items-center gap-4">
-          <div className="relative w-16 h-16 flex-shrink-0">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={fullName || 'Staff photo'}
-                className="w-16 h-16 rounded-lg object-cover border border-surface-border bg-white"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded-lg bg-brand-action text-ink-inverse font-semibold text-lg flex items-center justify-center">
-                {initials}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-0.5 min-w-0">
-            <h2 className="text-base font-semibold tracking-tight text-ink-primary truncate">
-              {fullName || staffProfile?.fullName}
-            </h2>
-            <div className="text-xs text-ink-muted">
-              {staffProfile ? ROLE_LABELS[staffProfile.role] : ''}
-              {jobTitle ? ` · ${jobTitle}` : ''}
-            </div>
-            <div className="text-xs text-ink-muted">
-              {staffProfile?.branch ? staffProfile.branch.name : 'Head Office'} &middot;{' '}
-              {staffProfile?.email} &middot; Joined {joinedDate}
-            </div>
-          </div>
+      {/* 1. Profile Hero Card */}
+      <section className="bg-surface-card rounded-3xl border border-surface-border shadow-luxury overflow-hidden">
+        <div className="h-28 sm:h-32 bg-gradient-to-r from-[#08211A] via-[#0D3127] to-[#144537] relative">
+          <div
+            aria-hidden="true"
+            className="absolute right-8 top-4 w-48 h-48 rounded-full bg-[#C5A059]/15 blur-3xl pointer-events-none"
+          />
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <label className="cursor-pointer inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover transition-colors duration-150 ease-out">
-            {uploadingPhoto ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Camera className="w-3.5 h-3.5" />
-            )}
-            <span>{uploadingPhoto ? 'Uploading...' : 'Upload photo'}</span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                handlePhotoUpload(file);
-              }}
-            />
-          </label>
+        <div className="px-6 sm:px-8 pb-7">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 -mt-14 relative z-10">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-5">
+              {/* Avatar Medallion */}
+              <div className="relative w-28 h-28 flex-shrink-0">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={fullName || 'Staff profile photo'}
+                    className="w-28 h-28 rounded-2xl object-cover border-4 border-surface-card ring-2 ring-[#C5A059]/60 shadow-lg bg-white"
+                  />
+                ) : (
+                  <div className="w-28 h-28 rounded-2xl bg-gradient-to-br from-[#0D3127] to-[#185140] border-4 border-surface-card ring-2 ring-[#C5A059]/60 text-[#E5C98B] font-serif text-3xl font-semibold flex items-center justify-center shadow-lg">
+                    {initials}
+                  </div>
+                )}
 
-          {avatarUrl && (
-            <button
-              type="button"
-              disabled={uploadingPhoto}
-              onClick={handleRemovePhoto}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-surface-border text-xs font-medium text-ink-muted hover:text-red-600 hover:border-red-200 transition-colors duration-150 ease-out"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Remove
-            </button>
-          )}
+                <label
+                  title="Upload new profile photo"
+                  className="cursor-pointer absolute -bottom-2 -right-2 w-9 h-9 rounded-xl bg-[#0D3127] text-[#E5C98B] border-2 border-surface-card shadow-md flex items-center justify-center hover:bg-[#144537] transition"
+                >
+                  {uploadingPhoto ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Camera className="w-4 h-4" />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handlePhotoUpload(file);
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-1.5 pt-2 sm:pt-0 sm:pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-serif text-2xl font-semibold text-ink-primary">
+                    {fullName || staffProfile?.fullName}
+                  </h2>
+                  {staffProfile && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] border border-[#CBE2D9] dark:border-[#1E4D3E] text-[10px] font-bold uppercase tracking-wider">
+                      {ROLE_LABELS[staffProfile.role]}
+                    </span>
+                  )}
+                </div>
+
+                {jobTitle && (
+                  <p className="text-xs font-medium text-[#B8924A]">{jobTitle}</p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted pt-0.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[#1B5A48]" /> {staffProfile?.email}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-[#B8924A]" />{' '}
+                    {staffProfile?.branch ? staffProfile.branch.name : 'Corporate HQ (Abuja)'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#1B5A48]" /> Joined {joinedDate}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm">
+                {uploadingPhoto ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Camera className="w-3.5 h-3.5 text-[#E5C98B]" />
+                )}
+                <span>{uploadingPhoto ? 'Uploading...' : 'Upload Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handlePhotoUpload(file);
+                  }}
+                />
+              </label>
+
+              {avatarUrl && (
+                <button
+                  type="button"
+                  disabled={uploadingPhoto}
+                  onClick={handleRemovePhoto}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 text-xs font-semibold hover:bg-red-100 transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Remove
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
       {profileFeedback && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border ${
+          className={`p-4 rounded-2xl text-xs font-medium border flex items-center gap-2.5 ${
             profileFeedback.type === 'ok'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
-              : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+              ? 'bg-[#E9F3EF] border-[#CBE2D9] text-[#134738] dark:bg-[#113036] dark:border-[#1E4D3E] dark:text-[#A4D4C3]'
+              : 'bg-red-50 border-red-200 text-red-700'
           }`}
         >
-          {profileFeedback.text}
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <span>{profileFeedback.text}</span>
         </div>
       )}
 
+      {/* 2. Edit Personal Details + Security Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Staff Details Form */}
+        {/* Edit Details Form */}
         <form
           onSubmit={handleSaveProfile}
-          className="lg:col-span-7 bg-surface-card rounded-lg border border-surface-border p-6 space-y-5"
+          className="lg:col-span-7 bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-5"
         >
-          <div className="border-b border-surface-border pb-3">
-            <h3 className="text-sm font-semibold tracking-tight text-ink-primary">
-              Staff details
-            </h3>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Update your display name, contact number, and role notes
-            </p>
+          <div className="flex items-center gap-3 border-b border-surface-border pb-4">
+            <div className="w-9 h-9 rounded-xl bg-[#0D3127] text-[#E5C98B] flex items-center justify-center">
+              <User className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-serif text-lg font-semibold text-ink-primary">
+                Personal &amp; Staff Details
+              </h3>
+              <p className="text-[11px] text-ink-muted">
+                Update your display name, contact phone, title, and bio
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className={LABEL_CLASS}>Full name</label>
+              <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                Full Name
+              </label>
               <input
                 type="text"
                 required
                 minLength={2}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Full name"
-                className={FIELD_CLASS}
+                placeholder="Your full name"
+                className={`${FIELD_CLASS} font-medium`}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className={LABEL_CLASS}>Phone number</label>
+              <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted flex items-center gap-1">
+                <Phone className="w-3 h-3 text-[#1B5A48]" /> Phone Number
+              </label>
               <input
                 type="tel"
                 value={phone}
@@ -311,70 +393,93 @@ export default function StaffProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className={LABEL_CLASS}>Job title</label>
+              <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted flex items-center gap-1">
+                <Briefcase className="w-3 h-3 text-[#B8924A]" /> Job Title / Position
+              </label>
               <input
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="e.g. General Manager, Receptionist"
+                placeholder="e.g. General Manager, Lead Receptionist"
                 className={FIELD_CLASS}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className={LABEL_CLASS}>Work email</label>
+              <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                Work Email (Read-Only)
+              </label>
               <input
                 type="email"
                 disabled
                 value={staffProfile?.email || ''}
-                className={`${FIELD_CLASS} opacity-60 cursor-not-allowed`}
+                className={`${FIELD_CLASS} opacity-65 cursor-not-allowed`}
               />
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label className={LABEL_CLASS}>Bio / shift notes</label>
+              <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                Short Bio / Shift Notes
+              </label>
               <textarea
                 rows={3}
                 maxLength={500}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Optional note or shift details"
-                className="w-full px-3 py-2 rounded-md border border-surface-border bg-surface-card text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-1 focus:ring-brand-action transition-colors duration-150 ease-out"
+                placeholder="Add a brief staff bio, languages spoken, or shift handover note..."
+                className={FIELD_CLASS}
               />
             </div>
           </div>
 
-          <div className="pt-3 border-t border-surface-border flex items-center justify-between gap-3">
-            <span className="text-xs text-ink-muted">
-              Role and branch assignments are managed by head office.
-            </span>
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-surface-border">
+            <div className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
+              <ShieldCheck className="w-4 h-4 text-[#1B5A48]" />
+              <span>
+                Role &amp; branch assignments are managed by Corporate HQ.
+              </span>
+            </div>
             <button
               type="submit"
               disabled={savingProfile}
-              className="h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-50 transition-colors duration-150 ease-out"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] disabled:opacity-50 transition shadow-sm"
             >
-              {savingProfile ? 'Saving...' : 'Save changes'}
+              {savingProfile ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4 text-[#E5C98B]" />
+              )}
+              <span>{savingProfile ? 'Saving...' : 'Save Profile Changes'}</span>
             </button>
           </div>
         </form>
 
-        {/* Change Password */}
+        {/* Change Password Card */}
         <form
           onSubmit={handleChangePassword}
-          className="lg:col-span-5 bg-surface-card rounded-lg border border-surface-border p-6 space-y-5 flex flex-col justify-between"
+          className="lg:col-span-5 bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-5 flex flex-col justify-between"
         >
           <div className="space-y-4">
-            <div className="border-b border-surface-border pb-3">
-              <h3 className="text-sm font-semibold tracking-tight text-ink-primary">Password</h3>
-              <p className="text-xs text-ink-muted mt-0.5">Change your account password</p>
+            <div className="flex items-center gap-3 border-b border-surface-border pb-4">
+              <div className="w-9 h-9 rounded-xl bg-[#FBF6EA] dark:bg-[#231D14] text-[#B8924A] flex items-center justify-center">
+                <KeyRound className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-ink-primary">
+                  Account Security
+                </h3>
+                <p className="text-[11px] text-ink-muted">
+                  Update your staff dashboard login password
+                </p>
+              </div>
             </div>
 
             {passwordFeedback && (
               <div
-                className={`p-3 rounded-md text-xs font-medium border ${
+                className={`p-3 rounded-xl text-xs font-medium border ${
                   passwordFeedback.type === 'ok'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
-                    : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+                    ? 'bg-[#E9F3EF] border-[#CBE2D9] text-[#134738] dark:bg-[#113036] dark:border-[#1E4D3E] dark:text-[#A4D4C3]'
+                    : 'bg-red-50 border-red-200 text-red-700'
                 }`}
               >
                 {passwordFeedback.text}
@@ -383,37 +488,45 @@ export default function StaffProfilePage() {
 
             <div className="space-y-3.5">
               <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Current password</label>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  Current Password
+                </label>
                 <input
                   type="password"
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
                   className={FIELD_CLASS}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>New password</label>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  New Password
+                </label>
                 <input
                   type="password"
                   required
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder="Minimum 6 characters"
                   className={FIELD_CLASS}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Confirm new password</label>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  Confirm New Password
+                </label>
                 <input
                   type="password"
                   required
                   minLength={6}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
                   className={FIELD_CLASS}
                 />
               </div>
@@ -423,9 +536,14 @@ export default function StaffProfilePage() {
           <button
             type="submit"
             disabled={savingPassword}
-            className="w-full h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-50 transition-colors duration-150 ease-out"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] disabled:opacity-50 transition shadow-sm"
           >
-            {savingPassword ? 'Updating...' : 'Update password'}
+            {savingPassword ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <KeyRound className="w-4 h-4 text-[#E5C98B]" />
+            )}
+            <span>{savingPassword ? 'Updating Password...' : 'Update Password'}</span>
           </button>
         </form>
       </div>

@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Loader2, Search } from 'lucide-react';
+import {
+  BedDouble,
+  CheckCircle2,
+  DoorClosed,
+  DoorOpen,
+  LayoutGrid,
+  Loader2,
+  Lock,
+  Search,
+  Sparkles,
+  UserPlus,
+  Wrench,
+} from 'lucide-react';
 import { Branch, TransactionPaymentMethod } from '@citystar/shared';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
@@ -16,9 +28,7 @@ import {
 import { formatNaira } from '@/lib/utils';
 
 const INPUT_CLASS =
-  'w-full h-9 px-3 rounded-md border border-surface-border bg-surface-card text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-1 focus:ring-brand-action transition-colors duration-150 ease-out';
-
-const LABEL_CLASS = 'block text-xs font-medium text-ink-primary';
+  'px-3.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25 transition';
 
 function getToday(): string {
   return new Date().toISOString().slice(0, 10);
@@ -31,31 +41,27 @@ type RoomStatusType = 'AVAILABLE' | 'OCCUPIED' | 'DIRTY' | 'MAINTENANCE';
 
 const STATUS_STYLE: Record<
   RoomStatusType,
-  { card: string; text: string; dot: string; label: string }
+  { card: string; badge: string; label: string }
 > = {
   AVAILABLE: {
-    card: 'bg-surface-card border-surface-border hover:border-brand-action',
-    text: 'text-emerald-700 dark:text-emerald-400',
-    dot: 'bg-emerald-600',
-    label: 'Available',
+    card: 'bg-brand-action-subtle/70 border-brand-action/30 hover:border-brand-action',
+    badge: 'text-brand-action',
+    label: 'CLEAN & READY',
   },
   OCCUPIED: {
-    card: 'bg-surface-canvas border-surface-border',
-    text: 'text-ink-primary',
-    dot: 'bg-neutral-500',
-    label: 'Occupied',
+    card: 'bg-sky-50 border-sky-200',
+    badge: 'text-sky-700',
+    label: 'GUEST INSIDE',
   },
   DIRTY: {
-    card: 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900',
-    text: 'text-amber-700 dark:text-amber-400',
-    dot: 'bg-amber-500',
-    label: 'Needs cleaning',
+    card: 'bg-amber-50 border-amber-200',
+    badge: 'text-amber-700',
+    label: 'NEEDS CLEANING',
   },
   MAINTENANCE: {
-    card: 'bg-red-50/60 dark:bg-red-950/20 border-red-200 dark:border-red-900',
-    text: 'text-red-700 dark:text-red-400',
-    dot: 'bg-red-600',
-    label: 'Maintenance',
+    card: 'bg-red-50 border-red-200',
+    badge: 'text-red-700',
+    label: 'MAINTENANCE',
   },
 };
 
@@ -108,10 +114,7 @@ export default function FrontDeskDashboardPage() {
         setWAmount(String(res.categories[0].basePricePerNight));
       }
     } catch (err) {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to load front desk data.',
-      });
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Failed to load front desk.' });
     } finally {
       setLoading(false);
     }
@@ -124,13 +127,13 @@ export default function FrontDeskDashboardPage() {
   const handleCheckIn = async (bookingId: string) => {
     const selectedRoomId = roomPickMap[bookingId];
     if (!selectedRoomId) {
-      setFeedback({ type: 'err', text: 'Select an available room before checking in.' });
+      setFeedback({ type: 'err', text: 'Tap a Clean & Ready room card to assign it before checking in.' });
       return;
     }
     setFeedback(null);
     try {
       await frontDeskCheckIn(bookingId, selectedRoomId, branchId);
-      setFeedback({ type: 'ok', text: 'Guest checked in and room marked occupied.' });
+      setFeedback({ type: 'ok', text: 'Guest checked in and room marked OCCUPIED.' });
       await loadOverview();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Check-in failed.' });
@@ -143,7 +146,7 @@ export default function FrontDeskDashboardPage() {
       await frontDeskCheckOut(bookingId, branchId);
       setFeedback({
         type: 'ok',
-        text: `Guest checked out. Room ${roomNumber || ''} marked as needs cleaning.`,
+        text: `Guest checked out. Room ${roomNumber || ''} switched to DIRTY and Housekeeping alerted!`,
       });
       await loadOverview();
     } catch (err) {
@@ -172,7 +175,7 @@ export default function FrontDeskDashboardPage() {
       });
       setFeedback({
         type: 'ok',
-        text: `Walk-in guest checked in. Reference: ${created.bookingRef}`,
+        text: `Walk-in guest checked in! Ref: ${created.bookingRef}`,
       });
       setWName('');
       setWPhone('');
@@ -201,6 +204,7 @@ export default function FrontDeskDashboardPage() {
     return b.bookingRef.toLowerCase().includes(q) || b.guestName.toLowerCase().includes(q);
   });
 
+  // Fallback to availableRooms if allRooms isn't returned by an older backend
   const allBranchRooms =
     data?.allRooms ??
     (data?.availableRooms ?? []).map((r) => ({ ...r, status: 'AVAILABLE' as const }));
@@ -223,93 +227,103 @@ export default function FrontDeskDashboardPage() {
 
   return (
     <DashboardShell
-      title="Front Desk"
-      subtitle="Check-ins, room board, walk-in bookings, and departures"
+      title="Front Desk & Reception"
+      subtitle="Color-Coded Room Board • Online Check-In Assignment • Walk-In Desk • Check-Out"
       allowedRoles={['front_desk', 'branch_manager', 'super_admin']}
     >
-      {/* Branch Switcher (Super Admin) */}
       {isSuperAdmin && branches.length > 0 && (
-        <div className="bg-surface-card rounded-lg border border-surface-border px-5 py-3 flex items-center justify-between gap-3">
-          <span className="text-xs font-medium text-ink-muted">Branch</span>
+        <div className="bg-surface-card rounded-2xl border border-surface-border px-5 py-3.5 shadow-luxury flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            Active Property Desk
+          </span>
           <select
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
-            className="h-8 px-3 rounded-md border border-surface-border bg-surface-card text-xs font-medium text-ink-primary focus:outline-none focus:border-brand-action"
+            className="px-3.5 py-2 rounded-xl border border-surface-border text-xs font-semibold bg-surface-canvas text-ink-primary focus:outline-none focus:border-[#1B5A48]"
           >
             {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
+              <option key={b.id} value={b.id}>{b.name}</option>
             ))}
           </select>
         </div>
       )}
 
-      {/* Room Status Summary */}
+      {/* Color-Coded Room Status Legend & Live Counts */}
       {!loading && allBranchRooms.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {(
-            [
-              { key: 'AVAILABLE', label: 'Available', count: statusCounts.AVAILABLE },
-              { key: 'OCCUPIED', label: 'Occupied', count: statusCounts.OCCUPIED },
-              { key: 'DIRTY', label: 'Needs cleaning', count: statusCounts.DIRTY },
-              { key: 'MAINTENANCE', label: 'Maintenance', count: statusCounts.MAINTENANCE },
-            ] as const
-          ).map((item) => {
-            const st = STATUS_STYLE[item.key];
-            return (
-              <div
-                key={item.key}
-                className="bg-surface-card border border-surface-border rounded-lg p-4 space-y-1"
-              >
-                <div className="flex items-center gap-2 text-xs text-ink-muted">
-                  <span className={`w-2 h-2 rounded-full ${st.dot}`} />
-                  <span>{item.label}</span>
-                </div>
-                <div className="text-2xl font-semibold tracking-tight text-ink-primary tabular-nums">
-                  {item.count}
-                </div>
-              </div>
-            );
-          })}
+          <div className="bg-surface-card border border-[#CBE2D9] dark:border-[#1E4D3E] rounded-2xl p-4 shadow-luxury flex items-center justify-between">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#134738] dark:text-[#8DD3BC]">Clean &amp; Ready</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.AVAILABLE}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="bg-surface-card border border-[#E7D6B1] dark:border-[#4B3C1F] rounded-2xl p-4 shadow-luxury flex items-center justify-between">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A7228] dark:text-[#E5C98B]">Guest Inside</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.OCCUPIED}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#FBF6EA] dark:bg-[#231D14] text-[#B8924A] flex items-center justify-center">
+              <BedDouble className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="bg-surface-card border border-amber-200 dark:border-amber-800/50 rounded-2xl p-4 shadow-luxury flex items-center justify-between">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300">Needs Cleaning</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.DIRTY}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+              <Lock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="bg-surface-card border border-red-200 dark:border-red-900/50 rounded-2xl p-4 shadow-luxury flex items-center justify-between">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-red-700 dark:text-red-300">Maintenance</div>
+              <div className="font-serif text-2xl font-semibold text-ink-primary mt-1 tabular-nums">{statusCounts.MAINTENANCE}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 flex items-center justify-center">
+              <Wrench className="w-4 h-4" />
+            </div>
+          </div>
         </div>
       )}
 
       {feedback && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border ${
+          className={`p-3.5 rounded-xl text-xs font-medium border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
-              : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+              ? 'bg-brand-action-subtle border-brand-action/35 text-ink-primary'
+              : 'bg-red-50 border-red-200 text-red-700'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="border-b border-surface-border flex flex-wrap gap-1">
-        {(
-          [
-            { id: 'checkin', label: `Online check-in (${data?.pendingArrivals.length ?? 0})` },
-            { id: 'board', label: `Room board (${allBranchRooms.length})` },
-            { id: 'walkin', label: 'Walk-in booking' },
-            { id: 'inhouse', label: `In-house guests (${data?.inHouseGuests.length ?? 0})` },
-          ] as const
-        ).map((t) => {
-          const active = tab === t.id;
+      {/* Tabs */}
+      <div className="bg-surface-card rounded-2xl border border-surface-border p-2 shadow-luxury inline-flex flex-wrap gap-1.5">
+        {[
+          { id: 'checkin' as const, label: `Online Check-In (${data?.pendingArrivals.length ?? 0})`, icon: DoorOpen },
+          { id: 'board' as const, label: `Live Room Board (${allBranchRooms.length})`, icon: LayoutGrid },
+          { id: 'walkin' as const, label: 'Walk-In Booking', icon: UserPlus },
+          { id: 'inhouse' as const, label: `Active Guests (${data?.inHouseGuests.length ?? 0})`, icon: DoorClosed },
+        ].map((t) => {
+          const Icon = t.icon;
           return (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 ease-out tabular-nums ${
-                active
-                  ? 'border-brand-action text-ink-primary'
-                  : 'border-transparent text-ink-muted hover:text-ink-primary'
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition ${
+                tab === t.id
+                  ? 'bg-[#0D3127] text-white shadow-sm'
+                  : 'text-ink-muted hover:bg-surface-canvas hover:text-ink-primary'
               }`}
             >
-              {t.label}
+              <Icon className={`w-4 h-4 ${tab === t.id ? 'text-[#E5C98B]' : ''}`} />
+              <span>{t.label}</span>
             </button>
           );
         })}
@@ -317,24 +331,24 @@ export default function FrontDeskDashboardPage() {
 
       {loading ? (
         <div className="py-12 flex items-center justify-center gap-2 text-xs text-ink-muted">
-          <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Loading front desk...
+          <Loader2 className="w-4 h-4 animate-spin text-brand-action" /> Syncing front desk...
         </div>
       ) : tab === 'checkin' ? (
         <section className="space-y-4">
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-brand-action absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search booking reference or guest name"
-              className="w-full h-9 pl-9 pr-3 rounded-md bg-surface-card border border-surface-border text-sm text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-1 focus:ring-brand-action transition-colors duration-150 ease-out"
+              placeholder="Search booking_ref (e.g. DMT-2026-...) or guest name"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-card border border-surface-border text-xs text-ink-primary placeholder:text-ink-muted/60 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25 transition"
             />
           </div>
 
           {filteredArrivals.length === 0 ? (
-            <div className="bg-surface-card rounded-lg border border-surface-border p-8 text-center text-xs text-ink-muted">
-              No pending arrivals found.
+            <div className="bg-surface-card rounded-2xl border border-surface-border p-6 text-center text-xs text-ink-muted">
+              No pending online arrivals found.
             </div>
           ) : (
             <div className="space-y-4">
@@ -347,32 +361,21 @@ export default function FrontDeskDashboardPage() {
                 return (
                   <div
                     key={b.id}
-                    className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-4"
+                    className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-sm space-y-4"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-surface-border">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-border">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <span className="font-mono text-xs font-semibold text-ink-primary tabular-nums">
-                            {b.bookingRef}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-medium border ${
-                              b.paymentStatus === 'PAID'
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900'
-                                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900'
-                            }`}
-                          >
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-sm text-ink-primary">{b.bookingRef}</span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-action-subtle text-brand-action border border-brand-action/30">
                             {b.paymentStatus}
                           </span>
-                          <span className="text-xs text-ink-muted">{b.category?.name}</span>
+                          <span className="text-xs text-ink-muted">• {b.category?.name}</span>
                         </div>
-                        <div className="text-sm font-semibold text-ink-primary">{b.guestName}</div>
-                        <div className="text-xs text-ink-muted tabular-nums">
-                          {b.checkInDate.slice(0, 10)} to {b.checkOutDate.slice(0, 10)} &middot;{' '}
-                          <span className="font-medium text-ink-primary">
-                            {formatNaira(b.totalAmount)}
-                          </span>{' '}
-                          &middot; {b.guestPhone}
+                        <div className="text-base font-bold text-ink-primary">{b.guestName}</div>
+                        <div className="text-xs text-ink-muted">
+                          {b.checkInDate.slice(0, 10)} to {b.checkOutDate.slice(0, 10)} •{' '}
+                          <strong className="text-ink-primary">{formatNaira(b.totalAmount)}</strong> • {b.guestPhone}
                         </div>
                       </div>
 
@@ -380,25 +383,26 @@ export default function FrontDeskDashboardPage() {
                         type="button"
                         disabled={!pickedRoom}
                         onClick={() => handleCheckIn(b.id)}
-                        className="h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-40 transition-colors duration-150 ease-out whitespace-nowrap tabular-nums"
+                        className="px-5 py-3 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover disabled:opacity-40 transition shadow-sm whitespace-nowrap"
                       >
-                        {pickedRoom ? `Check in to Room ${pickedRoom.roomNumber}` : 'Select a room'}
+                        {pickedRoom ? `Check In → Room ${pickedRoom.roomNumber}` : 'Select a Room Below'}
                       </button>
                     </div>
 
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between text-xs text-ink-muted">
-                        <span className="font-medium text-ink-primary">
-                          Assign room ({b.category?.name})
+                    {/* Visual Click-to-Assign Room Grid for this Category */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                        <span className="font-semibold uppercase tracking-wider">
+                          Select Clean Physical Room ({b.category?.name})
                         </span>
-                        <span className="tabular-nums">
-                          {cleanRooms.length} of {categoryRooms.length} available
+                        <span>
+                          {cleanRooms.length} of {categoryRooms.length} ready
                         </span>
                       </div>
 
                       {categoryRooms.length === 0 ? (
                         <div className="text-xs text-ink-muted py-2">
-                          No physical rooms configured in this category.
+                          No physical rooms configured in this category yet.
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
@@ -418,34 +422,34 @@ export default function FrontDeskDashboardPage() {
                                     [b.id]: isSelected ? '' : r.id,
                                   }))
                                 }
-                                className={`p-3 rounded-md border text-left transition-colors duration-150 ease-out ${
+                                className={`p-3 rounded-xl border text-left transition ${
                                   isSelected
-                                    ? 'bg-brand-action text-ink-inverse border-brand-action'
+                                    ? 'bg-brand-navy text-ink-inverse border-brand-navy ring-2 ring-brand-action shadow-md'
                                     : isAvailable
                                     ? `${st.card} cursor-pointer`
-                                    : `${st.card} opacity-60 cursor-not-allowed`
+                                    : `${st.card} opacity-65 cursor-not-allowed`
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-1">
                                   <span
-                                    className={`text-xs font-semibold tabular-nums ${
+                                    className={`text-xs font-bold ${
                                       isSelected ? 'text-ink-inverse' : 'text-ink-primary'
                                     }`}
                                   >
                                     Room {r.roomNumber}
                                   </span>
-                                  {isSelected && <Check className="w-3.5 h-3.5" />}
+                                  {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-brand-action" />}
                                 </div>
                                 <div
-                                  className={`text-[11px] mt-0.5 ${
-                                    isSelected ? 'text-ink-inverse/80' : st.text
+                                  className={`text-[10px] font-bold mt-0.5 ${
+                                    isSelected ? 'text-brand-action' : st.badge
                                   }`}
                                 >
                                   {st.label}
                                 </div>
                                 <div
-                                  className={`text-[11px] mt-0.5 ${
-                                    isSelected ? 'text-ink-inverse/70' : 'text-ink-muted'
+                                  className={`text-[10px] mt-1 ${
+                                    isSelected ? 'text-ink-inverse/75' : 'text-ink-muted'
                                   }`}
                                 >
                                   {r.floor}
@@ -469,22 +473,22 @@ export default function FrontDeskDashboardPage() {
             return (
               <div
                 key={cat.id}
-                className="bg-surface-card rounded-lg border border-surface-border p-5 space-y-4"
+                className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-sm space-y-3"
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap border-b border-surface-border pb-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink-primary">{cat.name}</h3>
-                    <div className="text-xs text-ink-muted tabular-nums">
-                      {formatNaira(cat.basePricePerNight)} / night &middot; {catRooms.length} rooms
+                    <h3 className="font-bold text-sm text-ink-primary">{cat.name}</h3>
+                    <div className="text-xs text-ink-muted">
+                      {formatNaira(cat.basePricePerNight)} / night • {catRooms.length} rooms
                     </div>
                   </div>
-                  <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    {catRooms.filter((r) => r.status === 'AVAILABLE').length} available
+                  <div className="text-[11px] font-semibold text-brand-action">
+                    {catRooms.filter((r) => r.status === 'AVAILABLE').length} Clean &amp; Ready
                   </div>
                 </div>
 
                 {catRooms.length === 0 ? (
-                  <div className="text-xs text-ink-muted">No physical rooms in this category.</div>
+                  <div className="text-xs text-ink-muted py-2">No physical rooms in this category.</div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
                     {catRooms.map((r) => {
@@ -493,16 +497,14 @@ export default function FrontDeskDashboardPage() {
                       return (
                         <div
                           key={r.id}
-                          className={`p-3 rounded-md border flex flex-col justify-between gap-2.5 ${st.card}`}
+                          className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${st.card}`}
                         >
                           <div>
-                            <div className="text-xs font-semibold text-ink-primary tabular-nums">
-                              Room {r.roomNumber}
-                            </div>
-                            <div className={`text-[11px] mt-0.5 ${st.text}`}>{st.label}</div>
-                            <div className="text-[11px] text-ink-muted mt-0.5">{r.floor}</div>
+                            <div className="text-xs font-bold text-ink-primary">Room {r.roomNumber}</div>
+                            <div className={`text-[10px] font-bold mt-0.5 ${st.badge}`}>{st.label}</div>
+                            <div className="text-[10px] text-ink-muted mt-0.5">{r.floor}</div>
                             {guest && (
-                              <div className="text-xs font-medium text-ink-primary mt-1.5 truncate">
+                              <div className="text-[11px] font-semibold text-ink-primary mt-1.5 truncate">
                                 {guest.guestName}
                               </div>
                             )}
@@ -511,12 +513,10 @@ export default function FrontDeskDashboardPage() {
                           {r.status === 'AVAILABLE' && (
                             <button
                               type="button"
-                              onClick={() =>
-                                startWalkInFromRoom(r.id, cat.id, cat.basePricePerNight)
-                              }
-                              className="w-full h-7 rounded border border-surface-border bg-surface-card text-[11px] font-medium text-ink-primary hover:border-brand-action hover:text-brand-action transition-colors duration-150 ease-out"
+                              onClick={() => startWalkInFromRoom(r.id, cat.id, cat.basePricePerNight)}
+                              className="w-full py-1.5 rounded-lg bg-surface-card border border-surface-border text-[10px] font-bold text-ink-primary hover:border-brand-action hover:text-brand-action transition"
                             >
-                              Walk-in
+                              + Walk-In
                             </button>
                           )}
 
@@ -524,9 +524,9 @@ export default function FrontDeskDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleCheckOut(guest.id, r.roomNumber)}
-                              className="w-full h-7 rounded border border-red-200 dark:border-red-900 bg-surface-card text-[11px] font-medium text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-150 ease-out"
+                              className="w-full py-1.5 rounded-lg bg-white border border-red-200 text-[10px] font-bold text-red-700 hover:bg-red-50 transition"
                             >
-                              Check out
+                              Check Out
                             </button>
                           )}
                         </div>
@@ -541,53 +541,40 @@ export default function FrontDeskDashboardPage() {
       ) : tab === 'walkin' ? (
         <form
           onSubmit={handleWalkIn}
-          className="bg-surface-card rounded-lg border border-surface-border p-6 space-y-6 max-w-4xl"
+          className="bg-surface-card rounded-2xl border border-surface-border p-5 sm:p-6 shadow-sm space-y-5 max-w-4xl"
         >
-          <div className="border-b border-surface-border pb-3">
-            <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
-              Walk-in booking
-            </h2>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Assign an available room, record payment, and check in the guest
-            </p>
-          </div>
+          <h2 className="font-bold text-base text-ink-primary">Express Walk-In Guest Check-In</h2>
 
-          {/* Step 1: Room Category */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className={LABEL_CLASS}>Room category</label>
-              <select
-                required
-                value={wCategoryId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setWCategoryId(id);
-                  setWRoomId('');
-                  const cat = data?.categories.find((c) => c.id === id);
-                  if (cat) setWAmount(String(cat.basePricePerNight));
-                }}
-                className={INPUT_CLASS}
-              >
-                {data?.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({formatNaira(c.basePricePerNight)} / night)
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Step 2: Physical Room Selection */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className={LABEL_CLASS}>Select room</label>
-              <span className="text-xs text-ink-muted tabular-nums">
-                {walkInRooms.filter((r) => r.status === 'AVAILABLE').length} available
-              </span>
-            </div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              1. Choose Room Category
+            </label>
+            <select
+              required
+              value={wCategoryId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setWCategoryId(id);
+                setWRoomId('');
+                const cat = data?.categories.find((c) => c.id === id);
+                if (cat) setWAmount(String(cat.basePricePerNight));
+              }}
+              className={`w-full sm:w-80 ${INPUT_CLASS}`}
+            >
+              {data?.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} — {formatNaira(c.basePricePerNight)}/night
+                </option>
+              ))}
+            </select>
+          </div>
 
+          <div className="space-y-2">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              2. Tap a Clean Physical Room
+            </label>
             {walkInRooms.length === 0 ? (
-              <div className="text-xs text-ink-muted py-2">No rooms in this category.</div>
+              <div className="text-xs text-ink-muted">No rooms in this category.</div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
                 {walkInRooms.map((r) => {
@@ -600,36 +587,24 @@ export default function FrontDeskDashboardPage() {
                       type="button"
                       disabled={!isAvailable}
                       onClick={() => setWRoomId(isSelected ? '' : r.id)}
-                      className={`p-3 rounded-md border text-left transition-colors duration-150 ease-out ${
+                      className={`p-3 rounded-xl border text-left transition ${
                         isSelected
-                          ? 'bg-brand-action text-ink-inverse border-brand-action'
+                          ? 'bg-brand-navy text-ink-inverse border-brand-navy ring-2 ring-brand-action shadow-md'
                           : isAvailable
                           ? `${st.card} cursor-pointer`
-                          : `${st.card} opacity-60 cursor-not-allowed`
+                          : `${st.card} opacity-65 cursor-not-allowed`
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span
-                          className={`text-xs font-semibold tabular-nums ${
-                            isSelected ? 'text-ink-inverse' : 'text-ink-primary'
-                          }`}
-                        >
+                        <span className={`text-xs font-bold ${isSelected ? 'text-ink-inverse' : 'text-ink-primary'}`}>
                           Room {r.roomNumber}
                         </span>
-                        {isSelected && <Check className="w-3.5 h-3.5" />}
+                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-brand-action" />}
                       </div>
-                      <div
-                        className={`text-[11px] mt-0.5 ${
-                          isSelected ? 'text-ink-inverse/80' : st.text
-                        }`}
-                      >
+                      <div className={`text-[10px] font-bold mt-0.5 ${isSelected ? 'text-brand-action' : st.badge}`}>
                         {st.label}
                       </div>
-                      <div
-                        className={`text-[11px] mt-0.5 ${
-                          isSelected ? 'text-ink-inverse/70' : 'text-ink-muted'
-                        }`}
-                      >
+                      <div className={`text-[10px] mt-1 ${isSelected ? 'text-ink-inverse/75' : 'text-ink-muted'}`}>
                         {r.floor}
                       </div>
                     </button>
@@ -639,160 +614,122 @@ export default function FrontDeskDashboardPage() {
             )}
           </div>
 
-          {/* Step 3: Guest & Stay Details */}
-          <div className="pt-2 border-t border-surface-border space-y-4">
-            <div className="text-xs font-semibold text-ink-primary">Guest and payment details</div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Guest full name</label>
+          <div className="space-y-2">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              3. Guest Details &amp; Payment
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={wName}
+                onChange={(e) => setWName(e.target.value)}
+                placeholder="Guest Full Name"
+                className={INPUT_CLASS}
+              />
+              <input
+                type="tel"
+                required
+                value={wPhone}
+                onChange={(e) => setWPhone(e.target.value)}
+                placeholder="Phone Number"
+                className={INPUT_CLASS}
+              />
+              <input
+                type="email"
+                value={wEmail}
+                onChange={(e) => setWEmail(e.target.value)}
+                placeholder="Guest Email (optional)"
+                className={INPUT_CLASS}
+              />
+              <div className="grid grid-cols-2 gap-2">
                 <input
-                  type="text"
+                  type="date"
                   required
-                  value={wName}
-                  onChange={(e) => setWName(e.target.value)}
-                  placeholder="Full name"
-                  className={INPUT_CLASS}
+                  value={wCheckIn}
+                  onChange={(e) => setWCheckIn(e.target.value)}
+                  className="px-2.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Phone number</label>
                 <input
-                  type="tel"
+                  type="date"
                   required
-                  value={wPhone}
-                  onChange={(e) => setWPhone(e.target.value)}
-                  placeholder="+234 800 000 0000"
-                  className={INPUT_CLASS}
+                  value={wCheckOut}
+                  onChange={(e) => setWCheckOut(e.target.value)}
+                  className="px-2.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Email (optional)</label>
-                <input
-                  type="email"
-                  value={wEmail}
-                  onChange={(e) => setWEmail(e.target.value)}
-                  placeholder="guest@example.com"
-                  className={INPUT_CLASS}
-                />
-              </div>
+              <select
+                value={wPayMethod}
+                onChange={(e) => setWPayMethod(e.target.value as TransactionPaymentMethod)}
+                className={INPUT_CLASS}
+              >
+                <option value="POS">POS Terminal</option>
+                <option value="CASH">Cash</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+              </select>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className={LABEL_CLASS}>Check-in</label>
-                  <input
-                    type="date"
-                    required
-                    value={wCheckIn}
-                    onChange={(e) => setWCheckIn(e.target.value)}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className={LABEL_CLASS}>Check-out</label>
-                  <input
-                    type="date"
-                    required
-                    value={wCheckOut}
-                    onChange={(e) => setWCheckOut(e.target.value)}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Payment method</label>
-                <select
-                  value={wPayMethod}
-                  onChange={(e) => setWPayMethod(e.target.value as TransactionPaymentMethod)}
-                  className={INPUT_CLASS}
-                >
-                  <option value="POS">POS Terminal</option>
-                  <option value="CASH">Cash</option>
-                  <option value="BANK_TRANSFER">Bank Transfer</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className={LABEL_CLASS}>Amount paid (₦)</label>
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  value={wAmount}
-                  onChange={(e) => setWAmount(e.target.value)}
-                  placeholder="0"
-                  className={`${INPUT_CLASS} tabular-nums`}
-                />
-              </div>
-
-              <div className="sm:col-span-2 space-y-1.5">
-                <label className={LABEL_CLASS}>Payment reference (optional)</label>
-                <input
-                  type="text"
-                  value={wRef}
-                  onChange={(e) => setWRef(e.target.value)}
-                  placeholder="POS receipt or bank transfer reference"
-                  className={`${INPUT_CLASS} font-mono`}
-                />
-              </div>
+              <input
+                type="number"
+                required
+                min={0}
+                value={wAmount}
+                onChange={(e) => setWAmount(e.target.value)}
+                placeholder="Amount Paid (₦)"
+                className={INPUT_CLASS}
+              />
+              <input
+                type="text"
+                value={wRef}
+                onChange={(e) => setWRef(e.target.value)}
+                placeholder="POS / Transfer Slip Ref (optional)"
+                className={`sm:col-span-2 ${INPUT_CLASS}`}
+              />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-surface-border flex items-center justify-between gap-3">
-            <span className="text-xs text-ink-muted">
-              {wRoomId ? 'Ready to check in guest' : 'Select an available room above to continue'}
-            </span>
-            <button
-              type="submit"
-              disabled={submitting || !wRoomId}
-              className="h-9 px-4 rounded-md bg-brand-action text-ink-inverse text-xs font-medium hover:bg-brand-action-hover disabled:opacity-40 transition-colors duration-150 ease-out"
-            >
-              {submitting ? 'Processing...' : 'Complete payment and check in'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={submitting || !wRoomId}
+            className="px-5 py-3 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover disabled:opacity-40 transition"
+          >
+            {submitting ? 'Processing Walk-In...' : 'Complete Payment & Check In Guest'}
+          </button>
         </form>
       ) : (
-        <section className="bg-surface-card rounded-lg border border-surface-border overflow-hidden">
+        <section className="space-y-3">
           {(data?.inHouseGuests ?? []).length === 0 ? (
-            <div className="p-8 text-center text-xs text-ink-muted">
-              No in-house guests currently checked in.
+            <div className="bg-surface-card rounded-2xl border border-surface-border p-6 text-center text-xs text-ink-muted">
+              No active checked-in guests right now.
             </div>
           ) : (
-            <div className="divide-y divide-surface-border">
-              {data?.inHouseGuests.map((g) => (
-                <div
-                  key={g.id}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface-canvas/60 transition-colors duration-150 ease-out"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
-                      <span className="px-2 py-0.5 rounded bg-surface-canvas border border-surface-border font-semibold text-xs text-ink-primary tabular-nums">
-                        Room {g.assignedRoom?.roomNumber || '—'}
-                      </span>
-                      <span className="font-mono text-xs text-ink-muted tabular-nums">
-                        {g.bookingRef}
-                      </span>
-                    </div>
-                    <div className="text-sm font-semibold text-ink-primary">{g.guestName}</div>
-                    <div className="text-xs text-ink-muted tabular-nums">
-                      {g.category?.name} &middot; Check-out {g.checkOutDate.slice(0, 10)} &middot;{' '}
-                      {g.guestPhone}
-                    </div>
+            data?.inHouseGuests.map((g) => (
+              <div
+                key={g.id}
+                className="bg-surface-card rounded-2xl border border-surface-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-brand-action-subtle text-brand-action border border-brand-action/30 font-bold text-xs">
+                      Room {g.assignedRoom?.roomNumber || '—'}
+                    </span>
+                    <span className="font-mono text-xs text-ink-muted">{g.bookingRef}</span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCheckOut(g.id, g.assignedRoom?.roomNumber)}
-                    className="h-9 px-3.5 rounded-md border border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 text-xs font-medium hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-150 ease-out whitespace-nowrap"
-                  >
-                    Check out
-                  </button>
+                  <div className="font-bold text-sm text-ink-primary">{g.guestName}</div>
+                  <div className="text-xs text-ink-muted">
+                    {g.category?.name} • Out: {g.checkOutDate.slice(0, 10)} • {g.guestPhone}
+                  </div>
                 </div>
-              ))}
-            </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleCheckOut(g.id, g.assignedRoom?.roomNumber)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-ink-inverse text-xs font-bold hover:bg-red-700 transition"
+                >
+                  <CheckCircle2 className="w-4 h-4" /> Check Out &amp; Alert Housekeeping
+                </button>
+              </div>
+            ))
           )}
         </section>
       )}
