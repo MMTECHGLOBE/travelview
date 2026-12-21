@@ -238,6 +238,18 @@ export function updateBranch(branchId: string, input: UpdateBranchInput): Promis
   });
 }
 
+export function deleteBranch(
+  branchId: string
+): Promise<{ id: string; name: string; deleted: boolean }> {
+  return apiRequest<{ id: string; name: string; deleted: boolean }>(
+    `/api/branches/${encodeURIComponent(branchId)}`,
+    {
+      method: 'DELETE',
+      requireAuth: true,
+    }
+  );
+}
+
 // -----------------------------------------------------------------------------
 // WEBSITE & BRAND CMS SETTINGS (SUPER ADMIN)
 // -----------------------------------------------------------------------------

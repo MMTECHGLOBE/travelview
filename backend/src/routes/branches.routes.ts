@@ -260,3 +260,58 @@ branchesRouter.patch(
     }
   }
 );
+
+/**
+ * DELETE /api/branches/:id
+ * Super Admin ONLY: Permanently deletes a branch and its related rooms/records
+ * (blocked if guests are currently checked in).
+ */
+branchesRouter.delete(
+  '/:id',
+  authenticateJwt,
+  attachStaffProfile,
+  requireStaff,
+  requireRole('super_admin'),
+  validateRequest({ params: idParamSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+
+      const existing = await prisma.branch.findUnique({ where: { id } });
+      if (!existing) {
+        throw new NotFoundError('Branch not found.');
+      }
+
+      const checkedInCount = await prisma.booking.count({
+        where: {
+          branchId: id,
+          bookingStatus: 'CHECKED_IN',
+        },
+      });
+
+      if (checkedInCount > 0) {
+        throw new ConflictError(
+          `You cannot delete ${existing.name} while ${checkedInCount} guest${checkedInCount === 1 ? ' is' : 's are'} still checked in. Please check them out first.`
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.housekeepingLog.deleteMany({ where: { branchId: id } });
+        await tx.payment.deleteMany({ where: { branchId: id } });
+        await tx.booking.deleteMany({ where: { branchId: id } });
+        await tx.room.deleteMany({ where: { branchId: id } });
+        await tx.roomCategory.deleteMany({ where: { branchId: id } });
+        await tx.staffProfile.updateMany({
+          where: { branchId: id },
+          data: { branchId: null, departmentId: null },
+        });
+        await tx.branchDepartment.deleteMany({ where: { branchId: id } });
+        await tx.branch.delete({ where: { id } });
+      });
+
+      res.json(successResponse({ id, name: existing.name, deleted: true }));
+    } catch (err) {
+      next(err);
+    }
+  }
+);

@@ -18,6 +18,7 @@ import {
   Loader2,
   PlusCircle,
   ShieldAlert,
+  Trash2,
   TrendingUp,
   UserCheck,
   UserCog,
@@ -32,6 +33,7 @@ import { getStaffIdentity, getTimeGreeting } from '@/lib/staff-identity';
 import {
   CorporateOverviewResponse,
   createBranch,
+  deleteBranch,
   fetchCorporateOverview,
   fetchStaffList,
   inviteStaff,
@@ -90,6 +92,8 @@ export default function CorporateDashboardPage() {
     'accounts',
   ]);
   const [creatingBranch, setCreatingBranch] = useState(false);
+  const [branchToDelete, setBranchToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [deletingBranchId, setDeletingBranchId] = useState<string | null>(null);
 
   // Staff Invite form
   const [inviteEmail, setInviteEmail] = useState('');
@@ -196,6 +200,32 @@ export default function CorporateDashboardPage() {
       });
     } finally {
       setCreatingBranch(false);
+    }
+  };
+
+  const handleDeleteBranch = async () => {
+    if (!isSuperAdmin || !branchToDelete) return;
+    setDeletingBranchId(branchToDelete.id);
+    setFeedback(null);
+    try {
+      await deleteBranch(branchToDelete.id);
+      if (inviteBranchId === branchToDelete.id) {
+        const remaining = (overview?.branches ?? []).filter((b) => b.id !== branchToDelete.id);
+        setInviteBranchId(remaining[0]?.id || '');
+      }
+      setFeedback({
+        type: 'ok',
+        text: `Branch "${branchToDelete.name}" has been deleted.`,
+      });
+      setBranchToDelete(null);
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Could not delete branch. Please try again.',
+      });
+    } finally {
+      setDeletingBranchId(null);
     }
   };
 
@@ -523,12 +553,23 @@ export default function CorporateDashboardPage() {
                         </div>
                       </div>
                       {isSuperAdmin && (
-                        <Link
-                          href={`/dashboard/branch?branchId=${b.id}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
-                        >
-                          Manage Branch <ExternalLink className="w-3.5 h-3.5 text-[#E5C98B]" />
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/dashboard/branch?branchId=${b.id}`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition shadow-sm"
+                          >
+                            Manage Branch <ExternalLink className="w-3.5 h-3.5 text-[#E5C98B]" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setBranchToDelete({ id: b.id, name: b.name })}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-600 hover:text-white hover:border-red-600 transition"
+                            title={`Delete ${b.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -653,7 +694,92 @@ export default function CorporateDashboardPage() {
               {creatingBranch ? 'Adding Branch...' : 'Add Branch'}
             </button>
           </form>
+
+          {(overview?.branches ?? []).length > 0 && (
+            <div className="pt-4 border-t border-surface-border space-y-2.5">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                Existing Branches
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {overview?.branches.map((b) => (
+                  <div
+                    key={b.id}
+                    className="inline-flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-xl border border-surface-border bg-surface-canvas text-xs"
+                  >
+                    <span className="font-semibold text-ink-primary">
+                      {b.name}{' '}
+                      <span className="font-normal text-ink-muted">({b.state})</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setBranchToDelete({ id: b.id, name: b.name })}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-600 hover:text-white text-[11px] font-semibold transition"
+                    >
+                      <Trash2 className="w-3 h-3" /> Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
+      )}
+
+      {/* Delete Branch Confirmation Modal */}
+      {branchToDelete && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            if (!deletingBranchId) setBranchToDelete(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-surface-card border border-surface-border p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-serif text-lg font-semibold text-ink-primary">
+                  Delete {branchToDelete.name}?
+                </h3>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  This will permanently remove <strong>{branchToDelete.name}</strong> along with
+                  its rooms, room types, and booking records. This cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={Boolean(deletingBranchId)}
+                onClick={() => setBranchToDelete(null)}
+                className="px-4 py-2 rounded-xl border border-surface-border text-xs font-semibold text-ink-primary hover:bg-surface-canvas transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingBranchId)}
+                onClick={handleDeleteBranch}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50 transition"
+              >
+                {deletingBranchId ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" /> Yes, Delete Branch
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Super Admin Staff Invite */}
