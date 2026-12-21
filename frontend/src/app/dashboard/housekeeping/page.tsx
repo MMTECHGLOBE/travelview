@@ -40,37 +40,62 @@ export default function HousekeepingDashboardPage() {
     setFeedback(null);
     try {
       await markHousekeepingCleaned(logId, staffProfile?.branchId ?? undefined);
-      setFeedback(`Room ${roomNumber} marked CLEANED and automatically restored to AVAILABLE.`);
+      setFeedback(`Room ${roomNumber} is now cleaned and ready for guests.`);
       await loadQueue();
     } finally {
       setCleaningId(null);
     }
   };
 
+  const pendingCount = data?.pendingCount ?? 0;
+  const pendingRoomNumbers = (data?.queue ?? []).map((item) => item.room.roomNumber);
+  const pendingRoomsSummary =
+    pendingRoomNumbers.length <= 4
+      ? pendingRoomNumbers.join(', ')
+      : `${pendingRoomNumbers.slice(0, 4).join(', ')} and ${pendingRoomNumbers.length - 4} more`;
+
+  const statusHeading =
+    pendingCount === 0
+      ? 'All rooms are cleaned and ready'
+      : pendingCount === 1
+        ? '1 room needs cleaning'
+        : `${pendingCount} rooms need cleaning`;
+
+  const statusDetail =
+    pendingCount === 0
+      ? 'Every room is clean and ready for guests.'
+      : pendingCount === 1
+        ? `Room ${pendingRoomNumbers[0]} is waiting to be cleaned.`
+        : `Rooms ${pendingRoomsSummary} are waiting to be cleaned.`;
+
   return (
     <DashboardShell
-      title="Housekeeping & Laundry Queue"
-      subtitle="Real-Time Dirty Room Alerts • One-Tap Turnover to Available"
+      title="Housekeeping & Laundry"
+      subtitle="Room cleaning status and housekeeping tasks"
       allowedRoles={['housekeeping', 'branch_manager', 'super_admin']}
     >
-      {/* Live Alert Status Banner */}
+      {/* Room Cleaning Status Banner */}
       <div className="bg-surface-card rounded-2xl border border-surface-border p-5 sm:p-6 flex items-center justify-between gap-4 shadow-luxury">
         <div className="flex items-center gap-4">
           <div
             className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-              (data?.pendingCount ?? 0) > 0
-                ? 'bg-[#FBF6EA] text-[#B8924A] border border-[#E6D1A3] animate-pulse'
+              pendingCount > 0
+                ? 'bg-[#FBF6EA] text-[#B8924A] border border-[#E6D1A3]'
                 : 'bg-[#E9F3EF] dark:bg-[#113036] text-[#134738] dark:text-[#8DD3BC] border border-[#CBE2D9] dark:border-[#1E4D3E]'
             }`}
           >
-            <BellRing className="w-5 h-5" />
+            {pendingCount > 0 ? (
+              <BellRing className="w-5 h-5" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5" />
+            )}
           </div>
           <div>
             <div className="font-serif text-lg font-semibold text-ink-primary">
-              {data?.pendingCount ?? 0} Dirty Room{(data?.pendingCount ?? 0) === 1 ? '' : 's'} Pending
+              {statusHeading}
             </div>
             <div className="text-xs text-ink-muted mt-0.5">
-              Synchronizes automatically every 15 seconds whenever Front Desk completes check-out
+              {statusDetail}
             </div>
           </div>
         </div>
@@ -79,7 +104,7 @@ export default function HousekeepingDashboardPage() {
           type="button"
           onClick={loadQueue}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-surface-border bg-surface-canvas text-xs font-semibold text-[#144537] dark:text-[#8DD3BC] hover:border-[#1B5A48] transition"
-          title="Refresh Queue"
+          title="Refresh room status"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Refresh</span>
@@ -102,11 +127,11 @@ export default function HousekeepingDashboardPage() {
             <Sparkles className="w-6 h-6" />
           </div>
           <div className="font-serif text-xl font-semibold text-ink-primary">
-            All Suites Sparkling Clean
+            No rooms waiting for cleaning
           </div>
           <p className="text-xs text-ink-muted max-w-md mx-auto">
-            Every suite is inspection-ready. New turnover alerts will appear here immediately after
-            guest check-out.
+            All rooms are currently clean and ready. When a guest checks out at the front desk,
+            their room will appear here for cleaning.
           </p>
         </div>
       ) : (
@@ -119,7 +144,7 @@ export default function HousekeepingDashboardPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FBF6EA] dark:bg-[#231D14] text-[#9A7228] dark:text-[#E5C98B] border border-[#E5CFA0] dark:border-[#4B3C1F] text-[10px] font-bold uppercase tracking-wider">
-                    Turnover Required
+                    Needs Cleaning
                   </span>
                   <h2 className="font-serif text-2xl font-semibold text-ink-primary mt-2">
                     Room {item.room.roomNumber}
@@ -148,7 +173,7 @@ export default function HousekeepingDashboardPage() {
                 ) : (
                   <CheckCircle2 className="w-4 h-4 text-[#E5C98B]" />
                 )}
-                <span>Mark Suite as Cleaned</span>
+                <span>Mark Room as Cleaned</span>
               </button>
             </div>
           ))}
