@@ -36,6 +36,19 @@ function getToday(): string {
 function getTomorrow(): string {
   return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 }
+function addDaysToDate(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+function calcNights(checkIn: string, checkOut: string): number {
+  if (!checkIn || !checkOut) return 1;
+  const diff =
+    new Date(`${checkOut}T00:00:00Z`).getTime() - new Date(`${checkIn}T00:00:00Z`).getTime();
+  return Math.max(1, Math.round(diff / 86_400_000));
+}
 
 type RoomStatusType = 'AVAILABLE' | 'OCCUPIED' | 'DIRTY' | 'MAINTENANCE';
 
@@ -87,7 +100,6 @@ export default function FrontDeskDashboardPage() {
   const [wCheckIn, setWCheckIn] = useState(getToday());
   const [wCheckOut, setWCheckOut] = useState(getTomorrow());
   const [wPayMethod, setWPayMethod] = useState<TransactionPaymentMethod>('POS');
-  const [wAmount, setWAmount] = useState('');
   const [wRef, setWRef] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -111,7 +123,6 @@ export default function FrontDeskDashboardPage() {
       setData(res);
       if (!wCategoryId && res.categories[0]) {
         setWCategoryId(res.categories[0].id);
-        setWAmount(String(res.categories[0].basePricePerNight));
       }
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Failed to load front desk.' });
@@ -154,6 +165,12 @@ export default function FrontDeskDashboardPage() {
     }
   };
 
+  const selectedWalkInCategory = data?.categories.find((c) => c.id === wCategoryId) ?? null;
+  const walkInNights = calcNights(wCheckIn, wCheckOut);
+  const calculatedWalkInAmount = selectedWalkInCategory
+    ? Number(selectedWalkInCategory.basePricePerNight) * walkInNights
+    : 0;
+
   const handleWalkIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!branchId || !wCategoryId || !wRoomId) return;
@@ -171,7 +188,7 @@ export default function FrontDeskDashboardPage() {
         checkOutDate: wCheckOut,
         paymentMethod: wPayMethod,
         paymentReference: wRef || undefined,
-        amountPaid: Number(wAmount || 0),
+        amountPaid: calculatedWalkInAmount,
       });
       setFeedback({
         type: 'ok',
@@ -191,10 +208,9 @@ export default function FrontDeskDashboardPage() {
     }
   };
 
-  const startWalkInFromRoom = (roomId: string, categoryId: string, basePrice: number) => {
+  const startWalkInFromRoom = (roomId: string, categoryId: string) => {
     setWCategoryId(categoryId);
     setWRoomId(roomId);
-    setWAmount(String(basePrice));
     setTab('walkin');
   };
 
@@ -513,7 +529,7 @@ export default function FrontDeskDashboardPage() {
                           {r.status === 'AVAILABLE' && (
                             <button
                               type="button"
-                              onClick={() => startWalkInFromRoom(r.id, cat.id, cat.basePricePerNight)}
+                              onClick={() => startWalkInFromRoom(r.id, cat.id)}
                               className="w-full py-1.5 rounded-lg bg-surface-card border border-surface-border text-[10px] font-bold text-ink-primary hover:border-brand-action hover:text-brand-action transition"
                             >
                               + Walk-In
@@ -556,8 +572,6 @@ export default function FrontDeskDashboardPage() {
                 const id = e.target.value;
                 setWCategoryId(id);
                 setWRoomId('');
-                const cat = data?.categories.find((c) => c.id === id);
-                if (cat) setWAmount(String(cat.basePricePerNight));
               }}
               className={`w-full sm:w-80 ${INPUT_CLASS}`}
             >
@@ -643,41 +657,82 @@ export default function FrontDeskDashboardPage() {
                 className={INPUT_CLASS}
               />
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="date"
-                  required
-                  value={wCheckIn}
-                  onChange={(e) => setWCheckIn(e.target.value)}
-                  className="px-2.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
-                />
-                <input
-                  type="date"
-                  required
-                  value={wCheckOut}
-                  onChange={(e) => setWCheckOut(e.target.value)}
-                  className="px-2.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
-                />
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Check-In Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={wCheckIn}
+                    onChange={(e) => {
+                      const nextIn = e.target.value;
+                      setWCheckIn(nextIn);
+                      if (nextIn && wCheckOut <= nextIn) {
+                        setWCheckOut(addDaysToDate(nextIn, 1));
+                      }
+                    }}
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Check-Out Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={addDaysToDate(wCheckIn, 1)}
+                    value={wCheckOut}
+                    onChange={(e) => {
+                      const nextOut = e.target.value;
+                      if (nextOut && nextOut <= wCheckIn) {
+                        setWCheckOut(addDaysToDate(wCheckIn, 1));
+                      } else {
+                        setWCheckOut(nextOut);
+                      }
+                    }}
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
+                  />
+                </div>
               </div>
 
-              <select
-                value={wPayMethod}
-                onChange={(e) => setWPayMethod(e.target.value as TransactionPaymentMethod)}
-                className={INPUT_CLASS}
-              >
-                <option value="POS">POS Card</option>
-                <option value="CASH">Cash</option>
-                <option value="BANK_TRANSFER">Bank Transfer</option>
-              </select>
+              <div className="space-y-1">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Payment Method
+                </label>
+                <select
+                  value={wPayMethod}
+                  onChange={(e) => setWPayMethod(e.target.value as TransactionPaymentMethod)}
+                  className={`w-full ${INPUT_CLASS}`}
+                >
+                  <option value="POS">POS Card</option>
+                  <option value="CASH">Cash</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                </select>
+              </div>
 
-              <input
-                type="number"
-                required
-                min={0}
-                value={wAmount}
-                onChange={(e) => setWAmount(e.target.value)}
-                placeholder="Amount Paid (₦)"
-                className={INPUT_CLASS}
-              />
+              <div className="space-y-1">
+                <label className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <span>Total Amount (Automatic)</span>
+                  <span className="inline-flex items-center gap-1 text-[#134738] dark:text-[#8DD3BC]">
+                    <Lock className="w-3 h-3" /> Locked
+                  </span>
+                </label>
+                <div
+                  aria-readonly="true"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-surface-border bg-surface-canvas text-xs flex items-center justify-between gap-2 cursor-not-allowed select-none"
+                >
+                  <span className="font-bold text-sm text-ink-primary tabular-nums">
+                    {formatNaira(calculatedWalkInAmount)}
+                  </span>
+                  <span className="text-[11px] text-ink-muted tabular-nums">
+                    {selectedWalkInCategory
+                      ? `${formatNaira(selectedWalkInCategory.basePricePerNight)} × ${walkInNights} night${walkInNights > 1 ? 's' : ''}`
+                      : `${walkInNights} night${walkInNights > 1 ? 's' : ''}`}
+                  </span>
+                </div>
+              </div>
               <input
                 type="text"
                 value={wRef}

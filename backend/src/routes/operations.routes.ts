@@ -532,7 +532,6 @@ opsRouter.post(
         checkOutDate,
         paymentMethod,
         paymentReference,
-        amountPaid,
       } = req.body;
 
       const nights = enumerateStayNights(checkInDate, checkOutDate).length;
@@ -556,9 +555,9 @@ opsRouter.post(
         }
 
         const totalAmount = Number(category.basePricePerNight) * nights;
+        const lockedAmountPaid = totalAmount;
         const bookingRef = generateBookingRef(branch.slug);
-        const paymentStatus =
-          amountPaid >= totalAmount ? 'PAID' : amountPaid > 0 ? 'PARTIAL' : 'PENDING';
+        const paymentStatus = 'PAID';
 
         await tx.room.update({
           where: { id: room.id },
@@ -587,12 +586,12 @@ opsRouter.post(
           include: { assignedRoom: true, category: true },
         });
 
-        if (amountPaid > 0) {
+        if (lockedAmountPaid > 0) {
           await tx.payment.create({
             data: {
               branchId,
               bookingId: booking.id,
-              amount: amountPaid,
+              amount: lockedAmountPaid,
               method: paymentMethod,
               reference: paymentReference?.trim() || `WLK_${bookingRef}_${Date.now()}`,
               status: 'SUCCESS',
