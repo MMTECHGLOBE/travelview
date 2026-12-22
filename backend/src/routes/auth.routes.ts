@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
@@ -9,6 +10,7 @@ import {
 } from '@travelview/shared';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
+import { notificationService } from '../services/notifications';
 import { getStaffProfileMeta } from '../services/staff-profile-meta';
 import { createRateLimiter } from '../middleware/rate-limit.middleware';
 import { validateRequest } from '../middleware/validate.middleware';
@@ -237,6 +239,96 @@ authRouter.post(
 
       if (!account || !account.inviteExpiresAt || account.inviteExpiresAt < new Date()) {
         throw new BadRequestError('This invitation link is invalid or has expired.');
+      }
+
+      const passwordHash = await bcrypt.hash(password, 10);
+      const updated = await prisma.userAccount.update({
+        where: { id: account.id },
+        data: {
+          passwordHash,
+          inviteToken: null,
+          inviteExpiresAt: null,
+        },
+      });
+
+      const me = await buildMePayload(updated);
+      const jwtToken = signUserJwt(updated);
+
+      res.json(successResponse({ token: jwtToken, me }));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email().transform((v) => v.trim().toLowerCase()),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(16, 'Invalid reset token'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+/**
+ * POST /api/auth/forgot-password
+ * Sends a 1-hour password reset email via Resend without leaking account existence.
+ */
+authRouter.post(
+  '/forgot-password',
+  authRateLimiter,
+  validateRequest({ body: forgotPasswordSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { email } = req.body as z.infer<typeof forgotPasswordSchema>;
+
+      const account = await prisma.userAccount.findUnique({ where: { email } });
+      if (account) {
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const inviteExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+        await prisma.userAccount.update({
+          where: { id: account.id },
+          data: { inviteToken: resetToken, inviteExpiresAt },
+        });
+
+        const resetUrl = `${env.FRONTEND_URL}/reset-password?token=${resetToken}`;
+        await notificationService.sendPasswordResetEmail({
+          email: account.email,
+          fullName: account.fullName,
+          resetUrl,
+        });
+      }
+
+      res.json(
+        successResponse({
+          message:
+            'If an account exists for that email address, a password reset link has been sent.',
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/**
+ * POST /api/auth/reset-password
+ * Verifies reset token, sets new password, and signs the user in.
+ */
+authRouter.post(
+  '/reset-password',
+  authRateLimiter,
+  validateRequest({ body: resetPasswordSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { token, password } = req.body as z.infer<typeof resetPasswordSchema>;
+
+      const account = await prisma.userAccount.findUnique({
+        where: { inviteToken: token },
+      });
+
+      if (!account || !account.inviteExpiresAt || account.inviteExpiresAt < new Date()) {
+        throw new BadRequestError('This password reset link is invalid or has expired.');
       }
 
       const passwordHash = await bcrypt.hash(password, 10);

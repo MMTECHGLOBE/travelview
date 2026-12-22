@@ -14,9 +14,12 @@ import {
 import {
   BedDouble,
   Building2,
+  Check,
+  Copy,
   ExternalLink,
   Loader2,
   PlusCircle,
+  Search,
   ShieldAlert,
   Trash2,
   TrendingUp,
@@ -101,6 +104,9 @@ export default function CorporateDashboardPage() {
   const [inviteRole, setInviteRole] = useState<StaffRole>('branch_manager');
   const [inviteBranchId, setInviteBranchId] = useState('');
   const [inviting, setInviting] = useState(false);
+  const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [staffSearch, setStaffSearch] = useState('');
 
   const applyPreset = (preset: DatePreset) => {
     setDatePreset(preset);
@@ -234,6 +240,8 @@ export default function CorporateDashboardPage() {
     if (!isSuperAdmin) return;
     setInviting(true);
     setFeedback(null);
+    setLastInviteUrl(null);
+    setCopiedInvite(false);
     try {
       const isCorp = inviteRole === 'super_admin' || inviteRole === 'corporate_viewer';
       const result = await inviteStaff({
@@ -242,11 +250,14 @@ export default function CorporateDashboardPage() {
         role: inviteRole,
         branchId: isCorp ? null : inviteBranchId || null,
       });
+      if (result.inviteUrl) {
+        setLastInviteUrl(result.inviteUrl);
+      }
       setFeedback({
         type: 'ok',
         text: result.invitationSent
           ? `Invite email sent to ${result.staffProfile.email}.`
-          : `Staff account created for ${result.staffProfile.email}. Share this link so they can set their password: ${result.inviteUrl || ''}`,
+          : `Staff account created for ${result.staffProfile.email}.`,
       });
       setInviteEmail('');
       setInviteName('');
@@ -399,12 +410,26 @@ export default function CorporateDashboardPage() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl text-xs font-medium border ${feedback.type === 'ok'
+          className={`p-4 rounded-2xl text-xs font-medium border flex flex-wrap items-center justify-between gap-3 ${feedback.type === 'ok'
               ? 'bg-[#E9F3EF] border-[#CBE2D9] text-[#134738] dark:bg-[#113036] dark:border-[#1E4D3E] dark:text-[#A4D4C3]'
               : 'bg-red-50 border-red-200 text-red-700'
             }`}
         >
-          {feedback.text}
+          <span>{feedback.text}</span>
+          {feedback.type === 'ok' && lastInviteUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(lastInviteUrl);
+                setCopiedInvite(true);
+                setTimeout(() => setCopiedInvite(false), 2500);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D3127] text-white text-[11px] font-semibold hover:bg-[#144537] transition"
+            >
+              {copiedInvite ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedInvite ? 'Copied Link!' : 'Copy Invite Link'}</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -856,16 +881,38 @@ export default function CorporateDashboardPage() {
 
       {/* Global Staff Directory */}
       <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
-        <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-surface-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <UserCog className="w-4 h-4 text-[#144537] dark:text-[#8DD3BC]" />
             <h2 className="font-serif text-base font-semibold text-ink-primary">
               All Staff Members
             </h2>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
-            {staff.length} Staff
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+                placeholder="Search name, email, or branch..."
+                className="pl-8 pr-3 py-1.5 rounded-xl bg-surface-canvas border border-surface-border text-xs text-ink-primary placeholder:text-ink-muted/70 focus:outline-none focus:border-[#1B5A48]"
+              />
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-surface-canvas border border-surface-border text-[11px] font-semibold text-ink-muted">
+              {staff.filter((m) => {
+                if (!staffSearch.trim()) return true;
+                const q = staffSearch.toLowerCase();
+                return (
+                  m.fullName.toLowerCase().includes(q) ||
+                  m.email.toLowerCase().includes(q) ||
+                  ROLE_LABELS[m.role].toLowerCase().includes(q) ||
+                  (m.branch?.name || 'Head Office').toLowerCase().includes(q)
+                );
+              }).length}{' '}
+              Staff
+            </span>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -879,7 +926,18 @@ export default function CorporateDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-border">
-              {staff.map((m) => (
+              {staff
+                .filter((m) => {
+                  if (!staffSearch.trim()) return true;
+                  const q = staffSearch.toLowerCase();
+                  return (
+                    m.fullName.toLowerCase().includes(q) ||
+                    m.email.toLowerCase().includes(q) ||
+                    ROLE_LABELS[m.role].toLowerCase().includes(q) ||
+                    (m.branch?.name || 'Head Office').toLowerCase().includes(q)
+                  );
+                })
+                .map((m) => (
                 <tr key={m.id} className="hover:bg-surface-canvas/60 transition">
                   <td className="px-6 py-3.5">
                     <div className="font-semibold text-ink-primary">{m.fullName}</div>

@@ -167,12 +167,15 @@ export default function ManageBookingPage() {
   const previewTotal = nightlyRate * previewNights;
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-canvas text-ink-primary">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1A1F24]">
       <PublicNavbar />
 
-      <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-10 space-y-6">
-        <div className="text-center space-y-2 animate-fade-in-up">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary">
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-12 space-y-6">
+        <div className="text-center space-y-2">
+          <div className="text-[10px] uppercase tracking-[0.28em] text-[#166970] font-semibold">
+            Self-Service Portal
+          </div>
+          <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#091E32]">
             Manage Bookings
           </h1>
           <p className="text-xs text-ink-muted">

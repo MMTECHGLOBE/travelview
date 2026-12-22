@@ -404,7 +404,7 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#07131E] flex">
+    <div className="h-screen overflow-hidden bg-[#F7F6F2] dark:bg-[#07131E] flex">
       {/* Mobile Slide-Out Drawer */}
       <div
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
@@ -424,17 +424,17 @@ export function DashboardShell({
         </aside>
       </div>
 
-      {/* Desktop Collapsible Sidebar */}
+      {/* Desktop Collapsible Sidebar (Locked Fixed Left Nav) */}
       <aside
-        className={`hidden lg:block sticky top-0 h-screen flex-shrink-0 border-r border-[#174234]/70 transition-[width] duration-300 ease-out ${
+        className={`hidden lg:block h-screen flex-shrink-0 border-r border-[#174234]/70 transition-[width] duration-300 ease-out ${
           collapsed ? 'w-[84px]' : 'w-[280px]'
         }`}
       >
         {renderSidebarInner(collapsed, false)}
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content (Independently Scrollable) */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         <header className="sticky top-0 z-30 h-[78px] bg-white/95 dark:bg-[#0B1B29]/95 backdrop-blur-md border-b border-[#E6E3DA] dark:border-[#1E354B] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <button
