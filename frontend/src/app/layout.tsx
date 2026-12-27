@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Outfit, Playfair_Display } from 'next/font/google';
 import { normalizeSiteSettings, SiteSettingsConfig } from '@travelview/shared';
 import './globals.css';
@@ -6,6 +6,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { SiteSettingsProvider } from '@/context/SiteSettingsContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { PwaManager } from '@/components/PwaManager';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,31 @@ const playfair = Playfair_Display({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#0D3127',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export const metadata: Metadata = {
+  applicationName: 'Travel View Hotel',
   title: 'Travel View Hotel — Comfortable Stays Across Nigeria',
   description:
     'Book clean, comfortable hotel rooms in Damaturu, Gombe, and other Travel View Hotel locations across Nigeria.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'Travel View',
+    statusBarStyle: 'black-translucent',
+  },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 async function loadInitialSiteSettings(): Promise<SiteSettingsConfig | null> {
@@ -64,7 +86,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeProvider>
           <ErrorBoundary>
             <SiteSettingsProvider initialSettings={initialSettings}>
-              <AuthProvider>{children}</AuthProvider>
+              <AuthProvider>
+                {children}
+                <PwaManager />
+              </AuthProvider>
             </SiteSettingsProvider>
           </ErrorBoundary>
         </ThemeProvider>
