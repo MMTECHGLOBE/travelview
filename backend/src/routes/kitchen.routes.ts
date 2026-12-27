@@ -61,6 +61,13 @@ const ORDER_SERVE_ROLES = [
 const RECIPE_WRITE_ROLES = [
   'super_admin',
   'branch_manager',
+  'store_manager',
+] as const;
+
+const MENU_CREATE_ROLES = [
+  'super_admin',
+  'branch_manager',
+  'store_manager',
   'kitchen_manager',
 ] as const;
 
@@ -298,7 +305,7 @@ kitchenRouter.get(
  */
 kitchenRouter.post(
   '/menu-items',
-  requireRole(...RECIPE_WRITE_ROLES),
+  requireRole(...MENU_CREATE_ROLES),
   enforceBranchScope('branchId'),
   validateRequest({ body: createMenuItemSchema }),
   async (req: Request, res: Response, next: NextFunction) => {
@@ -403,11 +410,11 @@ kitchenRouter.put(
 
         await recordAuditLog(tx, {
           branchId: menuItem.branchId,
-          module: 'KITCHEN',
+          module: 'STORE',
           action: 'RECIPE_UPDATED',
           entityType: 'MenuItem',
           entityId: menuItem.id,
-          summary: `Updated recipe for "${menuItem.name}" (${ingredients.length} ingredients).`,
+          summary: `Store Manager/Admin updated recipe for "${menuItem.name}" (${ingredients.length} ingredients per plate).`,
           beforeData: menuItem.recipeIngredients.map((r) => ({
             inventoryItemId: r.inventoryItemId,
             quantity: Number(r.quantity),
@@ -684,6 +691,10 @@ kitchenRouter.post(
           );
         }
 
+        const dishesSummary = order.items
+          .map((l) => `${l.quantity}x ${l.itemName}`)
+          .join(', ');
+
         // Perform exact deductions & record each transaction
         const deductionsSummary: Array<{
           itemId: string;
@@ -718,7 +729,7 @@ kitchenRouter.post(
               totalCost,
               departmentName: 'Kitchen',
               kitchenOrderId: order.id,
-              reason: `Auto-deducted for Kitchen Order ${order.orderNumber} (${order.roomOrTable})`,
+              reason: `Auto-deducted for Order ${order.orderNumber} (${dishesSummary}) — ${order.roomOrTable}`,
               performedById: staff.id,
             },
           });
@@ -960,7 +971,7 @@ kitchenRouter.post(
  */
 kitchenRouter.post(
   '/orders/:id/cancel',
-  requireRole(...ORDER_CREATE_ROLES, ...KITCHEN_PROCESS_ROLES),
+  requireRole(...ORDER_CREATE_ROLES, ...KITCHEN_PROCESS_ROLES, 'store_manager'),
   enforceBranchScope('branchId'),
   validateRequest({ params: idParamSchema, body: cancelOrderSchema }),
   async (req: Request, res: Response, next: NextFunction) => {
@@ -995,9 +1006,9 @@ kitchenRouter.post(
             );
           }
 
-          if (!['super_admin', 'branch_manager', 'kitchen_manager'].includes(staff.role)) {
+          if (!['super_admin', 'branch_manager', 'store_manager', 'kitchen_manager'].includes(staff.role)) {
             throw new ForbiddenError(
-              'Only Kitchen Manager, Branch Manager, or Super Admin can approve stock reversal on a cancelled order.'
+              'Only Store Manager, Kitchen Manager, Branch Manager, or Super Admin can approve stock reversal on a cancelled order.'
             );
           }
 

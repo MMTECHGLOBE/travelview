@@ -25,6 +25,8 @@ export interface StoreOverviewResponse {
     totalValuation: number;
     totalSuppliers: number;
     pendingAdjustmentsCount: number;
+    recipesConfiguredCount: number;
+    autoDeductionsCount: number;
   };
   categories: Array<{ id: string; branchId: string; name: string; branch: { id: string; name: string } }>;
   suppliers: Array<{
@@ -71,8 +73,54 @@ export interface StoreOverviewResponse {
     supplier: { id: string; name: string } | null;
     performedBy: { id: string; fullName: string; role: string };
     approvedBy: { id: string; fullName: string } | null;
-    kitchenOrder: { id: string; orderNumber: string } | null;
+    kitchenOrder: {
+      id: string;
+      orderNumber: string;
+      roomOrTable?: string;
+      status?: string;
+      items?: Array<{ id: string; itemName: string; quantity: number }>;
+    } | null;
     maintenanceRequest: { id: string; requestNumber: string } | null;
+  }>;
+  menuItems: Array<{
+    id: string;
+    branchId: string;
+    name: string;
+    category: string;
+    price: number;
+    description: string | null;
+    branch: { id: string; name: string };
+    recipeIngredients: Array<{
+      id: string;
+      inventoryItemId: string;
+      quantity: number;
+      unit: string;
+      inventoryItem: { id: string; name: string; unit: string; currentStock: number; unitCost: number };
+    }>;
+  }>;
+  autoDeductions: Array<{
+    id: string;
+    branchId: string;
+    itemId: string;
+    transactionType: string;
+    quantityChange: number;
+    unit: string;
+    previousBalance: number;
+    newBalance: number;
+    unitCost: number;
+    totalCost: number;
+    reason: string;
+    createdAt: string;
+    item: { id: string; name: string; unit: string };
+    branch: { id: string; name: string };
+    performedBy: { id: string; fullName: string; role: string };
+    kitchenOrder: {
+      id: string;
+      orderNumber: string;
+      roomOrTable: string;
+      status: string;
+      items: Array<{ id: string; itemName: string; quantity: number }>;
+    } | null;
   }>;
   adjustments: Array<{
     id: string;
@@ -87,6 +135,18 @@ export interface StoreOverviewResponse {
     branch: { id: string; name: string };
     requestedBy: { id: string; fullName: string };
     reviewedBy: { id: string; fullName: string } | null;
+  }>;
+  auditLogs: Array<{
+    id: string;
+    module: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    summary: string;
+    performedByName: string;
+    performedByRole: string;
+    createdAt: string;
+    branch: { id: string; name: string } | null;
   }>;
 }
 

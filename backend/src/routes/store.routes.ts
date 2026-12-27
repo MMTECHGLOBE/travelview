@@ -158,51 +158,92 @@ storeRouter.get(
         await Promise.all(allBranches.map((b) => ensureDefaultStoreCategories(prisma, b.id)));
       }
 
-      const [categories, suppliers, items, transactions, adjustments] = await Promise.all([
-        prisma.storeCategory.findMany({
-          where: { ...branchFilter, isActive: true },
-          include: { branch: { select: { id: true, name: true } } },
-          orderBy: { name: 'asc' },
-        }),
-        prisma.storeSupplier.findMany({
-          where: { ...branchFilter, isActive: true },
-          include: { branch: { select: { id: true, name: true } } },
-          orderBy: { name: 'asc' },
-        }),
-        prisma.inventoryItem.findMany({
-          where: { ...branchFilter, isActive: true },
-          include: {
-            category: { select: { id: true, name: true } },
-            branch: { select: { id: true, name: true } },
-          },
-          orderBy: [{ name: 'asc' }],
-        }),
-        prisma.inventoryTransaction.findMany({
-          where: branchFilter,
-          include: {
-            item: { select: { id: true, name: true, unit: true } },
-            branch: { select: { id: true, name: true } },
-            supplier: { select: { id: true, name: true } },
-            performedBy: { select: { id: true, fullName: true, role: true } },
-            approvedBy: { select: { id: true, fullName: true } },
-            kitchenOrder: { select: { id: true, orderNumber: true } },
-            maintenanceRequest: { select: { id: true, requestNumber: true } },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 150,
-        }),
-        prisma.stockAdjustmentRequest.findMany({
-          where: branchFilter,
-          include: {
-            item: { select: { id: true, name: true, unit: true, currentStock: true } },
-            branch: { select: { id: true, name: true } },
-            requestedBy: { select: { id: true, fullName: true } },
-            reviewedBy: { select: { id: true, fullName: true } },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 60,
-        }),
-      ]);
+      const [categories, suppliers, items, transactions, adjustments, menuItems, storeAuditLogs] =
+        await Promise.all([
+          prisma.storeCategory.findMany({
+            where: { ...branchFilter, isActive: true },
+            include: { branch: { select: { id: true, name: true } } },
+            orderBy: { name: 'asc' },
+          }),
+          prisma.storeSupplier.findMany({
+            where: { ...branchFilter, isActive: true },
+            include: { branch: { select: { id: true, name: true } } },
+            orderBy: { name: 'asc' },
+          }),
+          prisma.inventoryItem.findMany({
+            where: { ...branchFilter, isActive: true },
+            include: {
+              category: { select: { id: true, name: true } },
+              branch: { select: { id: true, name: true } },
+            },
+            orderBy: [{ name: 'asc' }],
+          }),
+          prisma.inventoryTransaction.findMany({
+            where: branchFilter,
+            include: {
+              item: { select: { id: true, name: true, unit: true } },
+              branch: { select: { id: true, name: true } },
+              supplier: { select: { id: true, name: true } },
+              performedBy: { select: { id: true, fullName: true, role: true } },
+              approvedBy: { select: { id: true, fullName: true } },
+              kitchenOrder: {
+                select: {
+                  id: true,
+                  orderNumber: true,
+                  roomOrTable: true,
+                  status: true,
+                  items: {
+                    select: {
+                      id: true,
+                      itemName: true,
+                      quantity: true,
+                    },
+                  },
+                },
+              },
+              maintenanceRequest: { select: { id: true, requestNumber: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 150,
+          }),
+          prisma.stockAdjustmentRequest.findMany({
+            where: branchFilter,
+            include: {
+              item: { select: { id: true, name: true, unit: true, currentStock: true } },
+              branch: { select: { id: true, name: true } },
+              requestedBy: { select: { id: true, fullName: true } },
+              reviewedBy: { select: { id: true, fullName: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 60,
+          }),
+          prisma.menuItem.findMany({
+            where: { ...branchFilter, isActive: true },
+            include: {
+              branch: { select: { id: true, name: true } },
+              recipeIngredients: {
+                include: {
+                  inventoryItem: {
+                    select: { id: true, name: true, unit: true, currentStock: true, unitCost: true },
+                  },
+                },
+              },
+            },
+            orderBy: [{ category: 'asc' }, { name: 'asc' }],
+          }),
+          prisma.auditLog.findMany({
+            where: {
+              ...branchFilter,
+              OR: [
+                { module: 'STORE' },
+                { action: { in: ['ORDER_ACCEPTED', 'ORDER_CANCELLED', 'RECIPE_UPDATED', 'MENU_ITEM_CREATED'] } },
+              ],
+            },
+            include: { branch: { select: { id: true, name: true } } },
+            orderBy: { createdAt: 'desc' },
+            take: 80,
+          }),
+        ]);
 
       const mappedItems = items.map((item) => {
         const currentStock = Number(item.currentStock);
@@ -221,6 +262,12 @@ storeRouter.get(
       const totalValuation = roundMoney(mappedItems.reduce((sum, i) => sum + i.totalValue, 0));
       const lowStockCount = mappedItems.filter((i) => i.isLowStock).length;
       const pendingAdjustmentsCount = adjustments.filter((a) => a.status === 'PENDING').length;
+      const recipesConfiguredCount = menuItems.filter((m) => m.recipeIngredients.length > 0).length;
+      const autoDeductions = transactions.filter(
+        (t) =>
+          t.transactionType === InventoryTransactionType.KITCHEN_DEDUCTION ||
+          t.transactionType === InventoryTransactionType.KITCHEN_REVERSAL
+      );
 
       res.json(
         successResponse({
@@ -230,11 +277,34 @@ storeRouter.get(
             totalValuation,
             totalSuppliers: suppliers.length,
             pendingAdjustmentsCount,
+            recipesConfiguredCount,
+            autoDeductionsCount: autoDeductions.length,
           },
           categories,
           suppliers,
           items: mappedItems,
+          menuItems: menuItems.map((m) => ({
+            ...m,
+            price: Number(m.price),
+            recipeIngredients: m.recipeIngredients.map((ri) => ({
+              ...ri,
+              quantity: Number(ri.quantity),
+              inventoryItem: {
+                ...ri.inventoryItem,
+                currentStock: Number(ri.inventoryItem.currentStock),
+                unitCost: Number(ri.inventoryItem.unitCost),
+              },
+            })),
+          })),
           transactions: transactions.map((t) => ({
+            ...t,
+            quantityChange: Number(t.quantityChange),
+            previousBalance: Number(t.previousBalance),
+            newBalance: Number(t.newBalance),
+            unitCost: Number(t.unitCost),
+            totalCost: Number(t.totalCost),
+          })),
+          autoDeductions: autoDeductions.map((t) => ({
             ...t,
             quantityChange: Number(t.quantityChange),
             previousBalance: Number(t.previousBalance),
@@ -250,6 +320,7 @@ storeRouter.get(
               currentStock: Number(a.item.currentStock),
             },
           })),
+          auditLogs: storeAuditLogs,
         })
       );
     } catch (err) {

@@ -118,7 +118,7 @@ const DASHBOARD_LINKS: NavLink[] = [
   },
   {
     label: 'Kitchen & Ops',
-    description: 'Orders, Recipes & Wastage',
+    description: 'Orders & Food Preparation',
     href: '/dashboard/kitchen',
     group: 'Hotel Operations',
     roles: [
@@ -135,7 +135,7 @@ const DASHBOARD_LINKS: NavLink[] = [
   },
   {
     label: 'Store & Inventory',
-    description: 'Stock, Suppliers & Alerts',
+    description: 'Stock, Recipes & Suppliers',
     href: '/dashboard/store',
     group: 'Hotel Operations',
     roles: [
@@ -144,7 +144,6 @@ const DASHBOARD_LINKS: NavLink[] = [
       'branch_manager',
       'store_manager',
       'procurement',
-      'kitchen_manager',
       'maintenance_supervisor',
       'accounts',
     ],

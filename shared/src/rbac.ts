@@ -134,7 +134,6 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'kitchen:read',
     'kitchen:orders:process',
     'kitchen:wastage:write',
-    'store:read',
   ],
   kitchen_manager: [
     'branch:read',
@@ -142,9 +141,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'kitchen:orders:create',
     'kitchen:orders:process',
     'kitchen:orders:serve',
-    'kitchen:recipes:write',
     'kitchen:wastage:write',
-    'store:read',
     'reports:ops:read',
   ],
   waiter: [
@@ -165,7 +162,9 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'procurement:read',
     'store:read',
     'store:write',
+    'kitchen:recipes:write',
     'reports:ops:read',
+    'audit:read',
   ],
   food_and_beverage: [
     'branch:read',

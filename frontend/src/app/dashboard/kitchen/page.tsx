@@ -3,12 +3,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  BookOpen,
   CheckCircle2,
   ChefHat,
   Clock,
   Coffee,
-  History,
   Loader2,
   PackageCheck,
   Plus,
@@ -23,14 +21,12 @@ import { fetchPublicBranches } from '@/lib/api';
 import {
   acceptKitchenOrder,
   cancelKitchenOrder,
-  createKitchenMenuItem,
   createKitchenOrder,
   fetchKitchenOverview,
   KitchenOverviewResponse,
   recordFoodWastage,
   rejectKitchenOrder,
   updateKitchenOrderStatus,
-  updateMenuItemRecipe,
 } from '@/lib/ops-api';
 import { formatNaira } from '@/lib/utils';
 
@@ -72,13 +68,16 @@ export default function KitchenDashboardPage() {
     'waiter',
     'food_and_beverage',
   ].includes(staffProfile?.role || '');
-  const canEditRecipes = ['super_admin', 'branch_manager', 'kitchen_manager'].includes(
-    staffProfile?.role || ''
-  );
+  const canApproveReversal = [
+    'super_admin',
+    'branch_manager',
+    'store_manager',
+    'kitchen_manager',
+  ].includes(staffProfile?.role || '');
 
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState<string>('ALL');
-  const [tab, setTab] = useState<'orders' | 'recipes' | 'wastage' | 'consumption'>('orders');
+  const [tab, setTab] = useState<'orders' | 'wastage'>('orders');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [data, setData] = useState<KitchenOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,17 +96,6 @@ export default function KitchenDashboardPage() {
     Array<{ menuItemId?: string | null; itemName: string; quantity: number; unitPrice: number }>
   >([]);
 
-  // Menu Item Form
-  const [newDishName, setNewDishName] = useState('');
-  const [newDishCategory, setNewDishCategory] = useState('Main Course');
-  const [newDishPrice, setNewDishPrice] = useState('');
-
-  // Recipe Editor Modal State
-  const [editingMenuId, setEditingMenuId] = useState<string | null>(null);
-  const [recipeRows, setRecipeRows] = useState<
-    Array<{ inventoryItemId: string; quantity: string; unit: string }>
-  >([]);
-
   // Reject / Cancel Modal State
   const [actionModal, setActionModal] = useState<{
     orderId: string;
@@ -118,14 +106,12 @@ export default function KitchenDashboardPage() {
   const [modalReason, setModalReason] = useState('');
   const [modalReverseStock, setModalReverseStock] = useState(false);
 
-  // Wastage Form
+  // Wastage Form (prepared food wastage only — kitchen does not manage store inventory)
   const [wasteItemName, setWasteItemName] = useState('');
-  const [wasteInvId, setWasteInvId] = useState('');
   const [wasteQty, setWasteQty] = useState('');
-  const [wasteUnit, setWasteUnit] = useState('g');
+  const [wasteUnit, setWasteUnit] = useState('plates');
   const [wasteCost, setWasteCost] = useState('');
   const [wasteReason, setWasteReason] = useState('');
-  const [wasteDeduct, setWasteDeduct] = useState(false);
 
   useEffect(() => {
     if (!staffProfile) return;
@@ -160,9 +146,6 @@ export default function KitchenDashboardPage() {
 
   const branchMenuItems = (data?.menuItems ?? []).filter(
     (m) => !writeBranchId || m.branchId === writeBranchId
-  );
-  const branchStoreItems = (data?.storeItems ?? []).filter(
-    (s) => !writeBranchId || s.branchId === writeBranchId
   );
 
   const addLineToOrder = () => {
@@ -240,14 +223,11 @@ export default function KitchenDashboardPage() {
     setBusyId(orderId);
     setFeedback(null);
     try {
-      const res = await acceptKitchenOrder(orderId);
-      const msg =
-        res.deductions.length > 0
-          ? `Order accepted! Auto-deducted from store: ${res.deductions
-              .map((d) => `${d.deducted} ${d.unit} ${d.name}`)
-              .join(', ')}.`
-          : 'Order accepted and ready for preparation.';
-      setFeedback({ type: 'ok', text: msg });
+      await acceptKitchenOrder(orderId);
+      setFeedback({
+        type: 'ok',
+        text: 'Order accepted and ready for preparation. Store stock has been updated automatically in the background.',
+      });
       await loadData();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not accept order.' });
@@ -302,80 +282,25 @@ export default function KitchenDashboardPage() {
     }
   };
 
-  const handleCreateMenuItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    try {
-      await createKitchenMenuItem({
-        branchId: writeBranchId,
-        name: newDishName.trim(),
-        category: newDishCategory,
-        price: Number(newDishPrice) || 0,
-      });
-      setNewDishName('');
-      setNewDishPrice('');
-      setFeedback({ type: 'ok', text: 'Menu item added! You can now configure its recipe ingredients.' });
-      await loadData();
-    } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not add menu item.' });
-    }
-  };
-
-  const openRecipeEditor = (menuItem: KitchenOverviewResponse['menuItems'][number]) => {
-    setEditingMenuId(menuItem.id);
-    setRecipeRows(
-      menuItem.recipeIngredients.length > 0
-        ? menuItem.recipeIngredients.map((ri) => ({
-            inventoryItemId: ri.inventoryItemId,
-            quantity: String(ri.quantity),
-            unit: ri.unit,
-          }))
-        : branchStoreItems[0]
-        ? [{ inventoryItemId: branchStoreItems[0].id, quantity: '1', unit: branchStoreItems[0].unit }]
-        : []
-    );
-  };
-
-  const handleSaveRecipe = async () => {
-    if (!editingMenuId) return;
-    setFeedback(null);
-    try {
-      const clean = recipeRows
-        .filter((r) => r.inventoryItemId && Number(r.quantity) > 0 && r.unit.trim())
-        .map((r) => ({
-          inventoryItemId: r.inventoryItemId,
-          quantity: Number(r.quantity),
-          unit: r.unit.trim(),
-        }));
-      await updateMenuItemRecipe(editingMenuId, { ingredients: clean });
-      setEditingMenuId(null);
-      setFeedback({ type: 'ok', text: 'Recipe ingredients saved! Store stock will deduct automatically on order acceptance.' });
-      await loadData();
-    } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not save recipe.' });
-    }
-  };
-
   const handleRecordWastage = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     try {
       await recordFoodWastage({
         branchId: writeBranchId,
-        inventoryItemId: wasteInvId || null,
+        inventoryItemId: null,
         itemName: wasteItemName.trim(),
         quantity: Number(wasteQty),
         unit: wasteUnit.trim(),
         estimatedCost: Number(wasteCost) || 0,
         reason: wasteReason.trim(),
-        deductFromStore: wasteDeduct && Boolean(wasteInvId),
+        deductFromStore: false,
       });
       setWasteItemName('');
       setWasteQty('');
       setWasteCost('');
       setWasteReason('');
-      setWasteDeduct(false);
-      setFeedback({ type: 'ok', text: 'Food wastage recorded separately from normal kitchen consumption.' });
+      setFeedback({ type: 'ok', text: 'Food wastage recorded separately from normal kitchen orders.' });
       await loadData();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Could not record wastage.' });
@@ -388,8 +313,8 @@ export default function KitchenDashboardPage() {
 
   return (
     <DashboardShell
-      title="Kitchen, Orders & Recipes"
-      subtitle="Waiter Food Orders, Recipe Ingredient Deductions & Food Wastage"
+      title="Kitchen & Food Preparation"
+      subtitle="Receive waiter orders, accept or reject, cook, mark ready, and record food wastage"
       allowedRoles={[
         'super_admin',
         'corporate_viewer',
@@ -505,9 +430,7 @@ export default function KitchenDashboardPage() {
       <div className="bg-surface-card rounded-2xl border border-surface-border p-2 shadow-luxury inline-flex flex-wrap gap-1.5">
         {[
           { id: 'orders' as const, label: `Food Orders (${data?.orders.length ?? 0})`, icon: UtensilsCrossed },
-          { id: 'recipes' as const, label: `Menu & Recipes (${data?.menuItems.length ?? 0})`, icon: BookOpen },
           { id: 'wastage' as const, label: `Food Wastage (${data?.wastageLogs.length ?? 0})`, icon: AlertTriangle },
-          { id: 'consumption' as const, label: `Ingredient Deductions (${data?.consumptionHistory.length ?? 0})`, icon: History },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -826,7 +749,7 @@ export default function KitchenDashboardPage() {
                                 orderId: o.id,
                                 orderNumber: o.orderNumber,
                                 mode: 'cancel',
-                                canReverseStock: o.stockDeducted && !prepStarted && canEditRecipes,
+                                canReverseStock: o.stockDeducted && !prepStarted && canApproveReversal,
                               })
                             }
                             className="px-3 py-2 rounded-xl border border-surface-border text-xs font-semibold text-ink-muted hover:text-red-700 hover:border-red-300 transition"
@@ -842,240 +765,28 @@ export default function KitchenDashboardPage() {
             )}
           </section>
         </div>
-      ) : tab === 'recipes' ? (
-        <div className="space-y-6">
-          {canEditRecipes && (
-            <form
-              onSubmit={handleCreateMenuItem}
-              className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-4"
-            >
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Add Menu Dish
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <input
-                  type="text"
-                  required
-                  value={newDishName}
-                  onChange={(e) => setNewDishName(e.target.value)}
-                  placeholder="Dish Name (e.g. Rice and Chicken)"
-                  className={INPUT_CLASS}
-                />
-                <select
-                  value={newDishCategory}
-                  onChange={(e) => setNewDishCategory(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  <option value="Main Course">Main Course</option>
-                  <option value="Breakfast">Breakfast</option>
-                  <option value="Drinks & Bar">Drinks &amp; Bar</option>
-                  <option value="Banquet & Catering">Banquet &amp; Catering</option>
-                </select>
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  value={newDishPrice}
-                  onChange={(e) => setNewDishPrice(e.target.value)}
-                  placeholder="Price per Plate (₦)"
-                  className={INPUT_CLASS}
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537] transition"
-                >
-                  + Add Dish
-                </button>
-              </div>
-            </form>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {(data?.menuItems ?? []).map((m) => (
-              <div
-                key={m.id}
-                className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury space-y-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-serif text-base font-semibold text-ink-primary">
-                      {m.name}
-                    </div>
-                    <div className="text-[11px] text-ink-muted">
-                      {m.category} · {m.branch.name} · {formatNaira(m.price)} / plate
-                    </div>
-                  </div>
-                  {canEditRecipes && (
-                    <button
-                      type="button"
-                      onClick={() => openRecipeEditor(m)}
-                      className="px-3 py-1.5 rounded-lg border border-[#1B5A48] text-[#134738] dark:text-[#8DD3BC] text-xs font-semibold hover:bg-[#E9F3EF] transition"
-                    >
-                      Edit Recipe
-                    </button>
-                  )}
-                </div>
-
-                {m.recipeIngredients.length === 0 ? (
-                  <p className="text-xs text-ink-muted italic">
-                    No recipe ingredients set yet.
-                  </p>
-                ) : (
-                  <div className="space-y-1.5 border-t border-surface-border pt-3">
-                    {m.recipeIngredients.map((ri) => (
-                      <div key={ri.id} className="flex items-center justify-between text-xs">
-                        <span className="text-ink-primary font-medium">
-                          {ri.inventoryItem.name}
-                        </span>
-                        <span className="text-ink-muted tabular-nums">
-                          {ri.quantity} {ri.unit} per plate (Store: {ri.inventoryItem.currentStock}{' '}
-                          {ri.inventoryItem.unit})
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {editingMenuId === m.id && (
-                  <div className="pt-3 border-t border-surface-border space-y-3">
-                    <div className="text-xs font-bold text-ink-primary">
-                      Configure Recipe Ingredients (per 1 plate)
-                    </div>
-                    {recipeRows.map((row, idx) => (
-                      <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                        <select
-                          value={row.inventoryItemId}
-                          onChange={(e) => {
-                            const nextId = e.target.value;
-                            const found = branchStoreItems.find((s) => s.id === nextId);
-                            setRecipeRows((prev) =>
-                              prev.map((r, i) =>
-                                i === idx
-                                  ? { ...r, inventoryItemId: nextId, unit: found?.unit || r.unit }
-                                  : r
-                              )
-                            );
-                          }}
-                          className={`col-span-6 ${INPUT_CLASS}`}
-                        >
-                          {branchStoreItems.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} ({s.unit})
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="number"
-                          step="0.001"
-                          min={0.001}
-                          value={row.quantity}
-                          onChange={(e) =>
-                            setRecipeRows((prev) =>
-                              prev.map((r, i) => (i === idx ? { ...r, quantity: e.target.value } : r))
-                            )
-                          }
-                          placeholder="Qty"
-                          className={`col-span-3 ${INPUT_CLASS}`}
-                        />
-                        <input
-                          type="text"
-                          value={row.unit}
-                          onChange={(e) =>
-                            setRecipeRows((prev) =>
-                              prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
-                            )
-                          }
-                          placeholder="g/ml/pcs"
-                          className={`col-span-2 ${INPUT_CLASS}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setRecipeRows((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          className="col-span-1 p-2 text-red-600 hover:bg-red-50 rounded-lg"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRecipeRows((prev) => [
-                            ...prev,
-                            {
-                              inventoryItemId: branchStoreItems[0]?.id || '',
-                              quantity: '100',
-                              unit: branchStoreItems[0]?.unit || 'g',
-                            },
-                          ])
-                        }
-                        className="text-xs font-semibold text-[#134738] dark:text-[#8DD3BC] hover:underline"
-                      >
-                        + Add Ingredient Row
-                      </button>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditingMenuId(null)}
-                          className="px-3 py-1.5 rounded-lg border border-surface-border text-xs text-ink-muted"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleSaveRecipe}
-                          className="px-4 py-1.5 rounded-lg bg-[#0D3127] text-white text-xs font-semibold"
-                        >
-                          Save Recipe
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : tab === 'wastage' ? (
+      ) : (
         <div className="space-y-6">
           {canProcessKitchen && (
             <form
               onSubmit={handleRecordWastage}
               className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury space-y-4"
             >
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Record Food Wastage
-              </h2>
+              <div>
+                <h2 className="font-serif text-lg font-semibold text-ink-primary">
+                  Record Prepared Food Wastage
+                </h2>
+                <p className="text-[11px] text-ink-muted mt-0.5">
+                  Store stock is managed automatically by the Store Manager — log spoiled or discarded prepared meals here.
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select
-                  value={wasteInvId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setWasteInvId(id);
-                    const found = branchStoreItems.find((s) => s.id === id);
-                    if (found) {
-                      setWasteItemName(found.name);
-                      setWasteUnit(found.unit);
-                    }
-                  }}
-                  className={INPUT_CLASS}
-                >
-                  <option value="">-- Prepared Food / Custom Item --</option>
-                  {branchStoreItems.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      Store Ingredient: {s.name} ({s.currentStock} {s.unit})
-                    </option>
-                  ))}
-                </select>
                 <input
                   type="text"
                   required
                   value={wasteItemName}
                   onChange={(e) => setWasteItemName(e.target.value)}
-                  placeholder="Wasted Food or Ingredient Name"
+                  placeholder="Wasted Dish / Prepared Food Name"
                   className={INPUT_CLASS}
                 />
                 <div className="grid grid-cols-2 gap-2">
@@ -1094,7 +805,7 @@ export default function KitchenDashboardPage() {
                     required
                     value={wasteUnit}
                     onChange={(e) => setWasteUnit(e.target.value)}
-                    placeholder="Unit (g/plates)"
+                    placeholder="Unit (plates/portions)"
                     className={INPUT_CLASS}
                   />
                 </div>
@@ -1103,7 +814,7 @@ export default function KitchenDashboardPage() {
                   min={0}
                   value={wasteCost}
                   onChange={(e) => setWasteCost(e.target.value)}
-                  placeholder="Estimated Cost (₦)"
+                  placeholder="Estimated Value (₦)"
                   className={INPUT_CLASS}
                 />
                 <input
@@ -1112,19 +823,9 @@ export default function KitchenDashboardPage() {
                   value={wasteReason}
                   onChange={(e) => setWasteReason(e.target.value)}
                   placeholder="Reason (e.g. spoiled, burnt, cancelled after cooking)"
-                  className={`sm:col-span-2 ${INPUT_CLASS}`}
+                  className={`sm:col-span-3 ${INPUT_CLASS}`}
                 />
               </div>
-              {wasteInvId && (
-                <label className="inline-flex items-center gap-2 text-xs text-ink-primary cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={wasteDeduct}
-                    onChange={(e) => setWasteDeduct(e.target.checked)}
-                  />
-                  <span>Also deduct this ingredient from branch store balance</span>
-                </label>
-              )}
               <div>
                 <button
                   type="submit"
@@ -1168,62 +869,6 @@ export default function KitchenDashboardPage() {
             </div>
           </section>
         </div>
-      ) : (
-        <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
-          <div className="px-6 py-4 border-b border-surface-border font-serif text-base font-semibold text-ink-primary">
-            Ingredient Consumption Linked to Kitchen Orders
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-surface-canvas text-ink-muted uppercase text-[10px]">
-                <tr>
-                  <th className="px-5 py-3">Order</th>
-                  <th className="px-5 py-3">Ingredient</th>
-                  <th className="px-5 py-3">Type</th>
-                  <th className="px-5 py-3">Qty Change</th>
-                  <th className="px-5 py-3">Balance</th>
-                  <th className="px-5 py-3">Staff</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-border">
-                {(data?.consumptionHistory ?? []).length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-ink-muted">
-                      No ingredient deductions yet. Accept an order with a configured recipe to see deductions here.
-                    </td>
-                  </tr>
-                ) : (
-                  data!.consumptionHistory.map((c) => (
-                    <tr key={c.id}>
-                      <td className="px-5 py-3 font-mono font-semibold text-ink-primary">
-                        {c.kitchenOrder?.orderNumber || '—'}
-                      </td>
-                      <td className="px-5 py-3 font-medium text-ink-primary">{c.item.name}</td>
-                      <td className="px-5 py-3">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            c.transactionType === 'KITCHEN_REVERSAL'
-                              ? 'bg-amber-50 text-amber-800'
-                              : 'bg-[#E9F3EF] text-[#134738]'
-                          }`}
-                        >
-                          {c.transactionType === 'KITCHEN_REVERSAL' ? 'Reversed' : 'Deducted'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 tabular-nums font-semibold">
-                        {c.quantityChange > 0 ? `+${c.quantityChange}` : c.quantityChange} {c.unit}
-                      </td>
-                      <td className="px-5 py-3 tabular-nums text-ink-muted">
-                        {c.previousBalance} → {c.newBalance} {c.unit}
-                      </td>
-                      <td className="px-5 py-3 text-ink-muted">{c.performedBy.fullName}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
       )}
 
       {/* Reject / Cancel Modal */}

@@ -5,12 +5,16 @@ import {
   AlertTriangle,
   ArrowDownCircle,
   ArrowUpCircle,
+  BookOpen,
   CheckCircle2,
   ClipboardCheck,
+  FileText,
+  History,
   Loader2,
   Package,
   Plus,
   ShieldAlert,
+  Trash2,
   Truck,
 } from 'lucide-react';
 import { Branch } from '@travelview/shared';
@@ -18,6 +22,7 @@ import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { fetchPublicBranches } from '@/lib/api';
 import {
+  createKitchenMenuItem,
   createStoreCategory,
   createStoreItem,
   createStoreSupplier,
@@ -27,6 +32,7 @@ import {
   requestStockAdjustment,
   reviewStockAdjustment,
   StoreOverviewResponse,
+  updateMenuItemRecipe,
 } from '@/lib/ops-api';
 import { formatNaira } from '@/lib/utils';
 
@@ -42,14 +48,30 @@ export default function StoreDashboardPage() {
   const canWrite = ['super_admin', 'branch_manager', 'store_manager', 'procurement'].includes(
     staffProfile?.role || ''
   );
+  const canManageRecipes = ['super_admin', 'branch_manager', 'store_manager'].includes(
+    staffProfile?.role || ''
+  );
   const canApprove = ['super_admin', 'branch_manager'].includes(staffProfile?.role || '');
 
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState<string>('ALL');
-  const [tab, setTab] = useState<'inventory' | 'movements' | 'suppliers' | 'adjustments'>('inventory');
+  const [tab, setTab] = useState<
+    'inventory' | 'recipes' | 'deductions' | 'movements' | 'suppliers' | 'adjustments' | 'audit'
+  >('inventory');
   const [data, setData] = useState<StoreOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Menu Recipe Setup State (Store Manager owned)
+  const [newDishName, setNewDishName] = useState('');
+  const [newDishCategory, setNewDishCategory] = useState('Main Course');
+  const [newDishPrice, setNewDishPrice] = useState('');
+  const [editingMenuId, setEditingMenuId] = useState<string | null>(null);
+  const [recipeRows, setRecipeRows] = useState<
+    Array<{ inventoryItemId: string; quantity: string; unit: string }>
+  >([]);
+  const [previewPlates, setPreviewPlates] = useState<number>(1);
+  const [savingRecipe, setSavingRecipe] = useState(false);
 
   // Add Item Form
   const [itemName, setItemName] = useState('');
@@ -264,6 +286,85 @@ export default function StoreDashboardPage() {
     }
   };
 
+  const handleAddMenuDish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDishName.trim()) return;
+    setFeedback(null);
+    try {
+      await createKitchenMenuItem({
+        branchId: writeBranchId || undefined,
+        name: newDishName.trim(),
+        category: newDishCategory.trim() || 'Main Course',
+        price: Number(newDishPrice) || 0,
+      });
+      setNewDishName('');
+      setNewDishPrice('');
+      setFeedback({
+        type: 'ok',
+        text: 'Menu item added! You can now configure its ingredients per plate below.',
+      });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Could not create menu item.',
+      });
+    }
+  };
+
+  const openRecipeEditor = (menuItem: StoreOverviewResponse['menuItems'][number]) => {
+    const itemsForMenuBranch = (data?.items ?? []).filter(
+      (i) => i.branchId === menuItem.branchId
+    );
+    setEditingMenuId(menuItem.id);
+    if (menuItem.recipeIngredients.length > 0) {
+      setRecipeRows(
+        menuItem.recipeIngredients.map((ri) => ({
+          inventoryItemId: ri.inventoryItemId,
+          quantity: String(ri.quantity),
+          unit: ri.unit,
+        }))
+      );
+    } else {
+      setRecipeRows([
+        {
+          inventoryItemId: itemsForMenuBranch[0]?.id || '',
+          quantity: '100',
+          unit: itemsForMenuBranch[0]?.unit === 'kg' ? 'g' : itemsForMenuBranch[0]?.unit || 'g',
+        },
+      ]);
+    }
+  };
+
+  const handleSaveRecipe = async () => {
+    if (!editingMenuId) return;
+    setSavingRecipe(true);
+    setFeedback(null);
+    try {
+      const clean = recipeRows
+        .filter((r) => r.inventoryItemId && Number(r.quantity) > 0 && r.unit.trim())
+        .map((r) => ({
+          inventoryItemId: r.inventoryItemId,
+          quantity: Number(r.quantity),
+          unit: r.unit.trim(),
+        }));
+      await updateMenuItemRecipe(editingMenuId, { ingredients: clean });
+      setEditingMenuId(null);
+      setFeedback({
+        type: 'ok',
+        text: 'Recipe saved! Required ingredients will now be automatically deducted from branch store stock whenever the kitchen accepts an order for this dish.',
+      });
+      await loadData();
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Could not save recipe ingredients.',
+      });
+    } finally {
+      setSavingRecipe(false);
+    }
+  };
+
   const branchCategories = (data?.categories ?? []).filter(
     (c) => !writeBranchId || c.branchId === writeBranchId
   );
@@ -274,14 +375,13 @@ export default function StoreDashboardPage() {
   return (
     <DashboardShell
       title="Store & Inventory"
-      subtitle="Central hotel store, incoming stock, issuing, low-stock alerts & stock reconciliation"
+      subtitle="Central hotel store, Menu Recipes & ingredient setup, automatic deductions, and stock control"
       allowedRoles={[
         'super_admin',
         'corporate_viewer',
         'branch_manager',
         'store_manager',
         'procurement',
-        'kitchen_manager',
         'maintenance_supervisor',
         'accounts',
       ]}
@@ -358,9 +458,20 @@ export default function StoreDashboardPage() {
       <div className="bg-surface-card rounded-2xl border border-surface-border p-2 shadow-luxury inline-flex flex-wrap gap-1.5">
         {[
           { id: 'inventory' as const, label: `Stock Items (${data?.items.length ?? 0})`, icon: Package },
+          {
+            id: 'recipes' as const,
+            label: `Menu Recipes (${data?.menuItems?.length ?? 0})`,
+            icon: BookOpen,
+          },
+          {
+            id: 'deductions' as const,
+            label: `Auto Deductions (${data?.autoDeductions?.length ?? 0})`,
+            icon: History,
+          },
           { id: 'movements' as const, label: `Stock Movements (${data?.transactions.length ?? 0})`, icon: ArrowUpCircle },
           { id: 'suppliers' as const, label: `Suppliers (${data?.suppliers.length ?? 0})`, icon: Truck },
           { id: 'adjustments' as const, label: `Approvals (${data?.adjustments.length ?? 0})`, icon: ShieldAlert },
+          { id: 'audit' as const, label: `Audit Logs (${data?.auditLogs?.length ?? 0})`, icon: FileText },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -712,6 +823,360 @@ export default function StoreDashboardPage() {
             </div>
           </section>
         </div>
+      ) : tab === 'recipes' ? (
+        <div className="space-y-6">
+          <div className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-lg font-semibold text-ink-primary">
+                Menu Recipes &amp; Ingredient Setup
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Configure exact store ingredients required for <strong>1 plate</strong> of each menu dish. When Kitchen accepts a waiter&apos;s order, ingredients are deducted automatically in the background.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-ink-muted font-medium">Preview for:</span>
+              {[1, 5, 10].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setPreviewPlates(n)}
+                  className={`px-3 py-1.5 rounded-lg font-semibold border transition ${
+                    previewPlates === n
+                      ? 'bg-[#0D3127] text-white border-[#0D3127]'
+                      : 'bg-surface-canvas text-ink-muted border-surface-border'
+                  }`}
+                >
+                  {n} {n === 1 ? 'Plate' : 'Plates'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {canManageRecipes && (
+            <form
+              onSubmit={handleAddMenuDish}
+              className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury space-y-3"
+            >
+              <div className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Add Menu Item (if not yet listed)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  value={newDishName}
+                  onChange={(e) => setNewDishName(e.target.value)}
+                  placeholder="Dish Name (e.g. Rice and Chicken)"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  type="text"
+                  required
+                  value={newDishCategory}
+                  onChange={(e) => setNewDishCategory(e.target.value)}
+                  placeholder="Category (e.g. Main Course)"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={newDishPrice}
+                  onChange={(e) => setNewDishPrice(e.target.value)}
+                  placeholder="Menu Price per Plate (₦)"
+                  className={INPUT_CLASS}
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0D3127] text-white text-xs font-semibold hover:bg-[#144537]"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#E5C98B]" /> Add Menu Item
+                </button>
+              </div>
+            </form>
+          )}
+
+          {(data?.menuItems ?? []).length === 0 ? (
+            <div className="bg-surface-card rounded-2xl border border-surface-border p-10 text-center text-xs text-ink-muted shadow-luxury">
+              No menu items found for the selected branch. Add a menu dish above to configure its recipe ingredients.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {(data?.menuItems ?? []).map((m) => {
+                const itemsForMenuBranch = (data?.items ?? []).filter(
+                  (i) => i.branchId === m.branchId
+                );
+                return (
+                  <div
+                    key={m.id}
+                    className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-luxury space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-serif text-base font-semibold text-ink-primary">
+                          {m.name}
+                        </div>
+                        <div className="text-[11px] text-ink-muted">
+                          {m.category} · {m.branch.name} · {formatNaira(m.price)} / plate
+                        </div>
+                      </div>
+                      {canManageRecipes && (
+                        <button
+                          type="button"
+                          onClick={() => openRecipeEditor(m)}
+                          className="px-3 py-1.5 rounded-lg border border-[#1B5A48] text-[#134738] dark:text-[#8DD3BC] text-xs font-semibold hover:bg-[#E9F3EF] transition"
+                        >
+                          {m.recipeIngredients.length > 0 ? 'Edit Recipe' : 'Setup Recipe'}
+                        </button>
+                      )}
+                    </div>
+
+                    {m.recipeIngredients.length === 0 ? (
+                      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                        No recipe ingredients configured yet — accepting orders for this dish will not deduct stock until ingredients are set.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5 border-t border-surface-border pt-3">
+                        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                          <span>Store Ingredient</span>
+                          <span>
+                            Required ({previewPlates} {previewPlates === 1 ? 'Plate' : 'Plates'}) · Store Balance
+                          </span>
+                        </div>
+                        {m.recipeIngredients.map((ri) => {
+                          const scaledQty = Math.round(ri.quantity * previewPlates * 1000) / 1000;
+                          return (
+                            <div
+                              key={ri.id}
+                              className="flex items-center justify-between text-xs py-1 border-b border-surface-border/50 last:border-0"
+                            >
+                              <span className="font-medium text-ink-primary">
+                                {ri.inventoryItem.name}
+                              </span>
+                              <span className="tabular-nums text-ink-primary">
+                                <strong>
+                                  {scaledQty} {ri.unit}
+                                </strong>
+                                <span className="text-ink-muted">
+                                  {' '}
+                                  · Bal: {ri.inventoryItem.currentStock} {ri.inventoryItem.unit}
+                                </span>
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {editingMenuId === m.id && (
+                      <div className="pt-3 border-t border-surface-border space-y-3 bg-surface-canvas p-4 rounded-xl">
+                        <div className="text-xs font-bold text-ink-primary">
+                          Ingredients Required for 1 Plate of {m.name}
+                        </div>
+                        {itemsForMenuBranch.length === 0 ? (
+                          <p className="text-xs text-red-700">
+                            Please add store inventory items for {m.branch.name} first before configuring recipes.
+                          </p>
+                        ) : (
+                          <>
+                            {recipeRows.map((row, idx) => (
+                              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                                <select
+                                  value={row.inventoryItemId}
+                                  onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    const found = itemsForMenuBranch.find((s) => s.id === nextId);
+                                    setRecipeRows((prev) =>
+                                      prev.map((r, i) =>
+                                        i === idx
+                                          ? {
+                                              ...r,
+                                              inventoryItemId: nextId,
+                                              unit:
+                                                found?.unit === 'kg'
+                                                  ? 'g'
+                                                  : found?.unit === 'L'
+                                                  ? 'ml'
+                                                  : found?.unit || r.unit,
+                                            }
+                                          : r
+                                      )
+                                    );
+                                  }}
+                                  className={`col-span-6 ${INPUT_CLASS}`}
+                                >
+                                  <option value="">Select store ingredient...</option>
+                                  {itemsForMenuBranch.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                      {s.name} (Stock: {s.currentStock} {s.unit})
+                                    </option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="number"
+                                  step="0.001"
+                                  min={0.001}
+                                  value={row.quantity}
+                                  onChange={(e) =>
+                                    setRecipeRows((prev) =>
+                                      prev.map((r, i) =>
+                                        i === idx ? { ...r, quantity: e.target.value } : r
+                                      )
+                                    )
+                                  }
+                                  placeholder="Qty"
+                                  className={`col-span-3 ${INPUT_CLASS}`}
+                                />
+                                <select
+                                  value={row.unit}
+                                  onChange={(e) =>
+                                    setRecipeRows((prev) =>
+                                      prev.map((r, i) =>
+                                        i === idx ? { ...r, unit: e.target.value } : r
+                                      )
+                                    )
+                                  }
+                                  className={`col-span-2 ${INPUT_CLASS}`}
+                                >
+                                  {UNIT_OPTIONS.map((u) => (
+                                    <option key={u} value={u}>
+                                      {u}
+                                    </option>
+                                  ))}
+                                  <option value="piece">piece</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setRecipeRows((prev) => prev.filter((_, i) => i !== idx))
+                                  }
+                                  className="col-span-1 p-2 text-red-600 hover:bg-red-50 rounded-lg"
+                                  aria-label="Remove ingredient"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRecipeRows((prev) => [
+                                    ...prev,
+                                    {
+                                      inventoryItemId: itemsForMenuBranch[0]?.id || '',
+                                      quantity: '100',
+                                      unit:
+                                        itemsForMenuBranch[0]?.unit === 'kg'
+                                          ? 'g'
+                                          : itemsForMenuBranch[0]?.unit || 'g',
+                                    },
+                                  ])
+                                }
+                                className="text-xs font-semibold text-[#134738] dark:text-[#8DD3BC] hover:underline"
+                              >
+                                + Add Ingredient Row
+                              </button>
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingMenuId(null)}
+                                  className="px-3 py-1.5 rounded-lg border border-surface-border text-xs text-ink-muted"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={savingRecipe}
+                                  onClick={handleSaveRecipe}
+                                  className="px-4 py-1.5 rounded-lg bg-[#0D3127] text-white text-xs font-semibold disabled:opacity-50"
+                                >
+                                  {savingRecipe ? 'Saving...' : 'Save Recipe'}
+                                </button>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : tab === 'deductions' ? (
+        <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
+          <div className="px-6 py-4 border-b border-surface-border">
+            <h2 className="font-serif text-base font-semibold text-ink-primary">
+              Automatic Order-Linked Ingredient Deductions
+            </h2>
+            <p className="text-[11px] text-ink-muted mt-0.5">
+              Every accepted kitchen order automatically deducts recipe ingredients from the branch store and records a permanent trail here.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-surface-canvas text-ink-muted uppercase text-[10px]">
+                <tr>
+                  <th className="px-5 py-3">Date &amp; Time</th>
+                  <th className="px-5 py-3">Order &amp; Branch</th>
+                  <th className="px-5 py-3">Menu Item(s) Ordered</th>
+                  <th className="px-5 py-3">Ingredient Deducted</th>
+                  <th className="px-5 py-3">Balance</th>
+                  <th className="px-5 py-3">Triggered By</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-surface-border">
+                {(data?.autoDeductions ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-ink-muted">
+                      No automatic kitchen deductions yet. Configure a recipe under Menu Recipes and accept an order in the Kitchen Dashboard.
+                    </td>
+                  </tr>
+                ) : (
+                  data!.autoDeductions.map((d) => (
+                    <tr key={d.id}>
+                      <td className="px-5 py-3 text-[11px] text-ink-muted whitespace-nowrap">
+                        {new Date(d.createdAt).toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="font-mono font-bold text-ink-primary">
+                          {d.kitchenOrder?.orderNumber || '—'}
+                        </div>
+                        <div className="text-[10px] text-ink-muted">{d.branch.name}</div>
+                      </td>
+                      <td className="px-5 py-3 text-ink-primary">
+                        {d.kitchenOrder?.items && d.kitchenOrder.items.length > 0
+                          ? d.kitchenOrder.items.map((it) => `${it.quantity}x ${it.itemName}`).join(', ')
+                          : d.reason}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="font-semibold text-ink-primary">{d.item.name}</div>
+                        <span
+                          className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                            d.transactionType === 'KITCHEN_REVERSAL'
+                              ? 'bg-amber-50 text-amber-800'
+                              : 'bg-[#E9F3EF] text-[#134738]'
+                          }`}
+                        >
+                          {d.quantityChange > 0 ? `+${d.quantityChange}` : d.quantityChange} {d.unit}
+                          {d.transactionType === 'KITCHEN_REVERSAL' ? ' (Reversed)' : ''}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 tabular-nums text-ink-muted whitespace-nowrap">
+                        {d.previousBalance} → {d.newBalance} {d.unit}
+                      </td>
+                      <td className="px-5 py-3 text-ink-muted">{d.performedBy.fullName}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : tab === 'movements' ? (
         <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
           <div className="px-6 py-4 border-b border-surface-border font-serif text-base font-semibold text-ink-primary">
@@ -826,7 +1291,7 @@ export default function StoreDashboardPage() {
             ))}
           </div>
         </div>
-      ) : (
+      ) : tab === 'adjustments' ? (
         <div className="space-y-5">
           {canWrite && (
             <form
@@ -923,6 +1388,49 @@ export default function StoreDashboardPage() {
             )}
           </section>
         </div>
+      ) : (
+        <section className="bg-surface-card rounded-2xl border border-surface-border shadow-luxury overflow-hidden">
+          <div className="px-6 py-4 border-b border-surface-border">
+            <h2 className="font-serif text-base font-semibold text-ink-primary">
+              Store, Recipe &amp; Stock Adjustment Audit Logs
+            </h2>
+            <p className="text-[11px] text-ink-muted mt-0.5">
+              Permanent, read-only record of recipe edits, stock movements, adjustments, and order-linked deductions.
+            </p>
+          </div>
+          <div className="divide-y divide-surface-border text-xs">
+            {(data?.auditLogs ?? []).length === 0 ? (
+              <div className="p-8 text-center text-ink-muted">No store audit logs yet.</div>
+            ) : (
+              data!.auditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EF] text-[#134738]">
+                        {log.action.replace(/_/g, ' ')}
+                      </span>
+                      {log.branch && (
+                        <span className="text-[11px] font-semibold text-ink-muted">
+                          {log.branch.name}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-ink-primary">{log.summary}</div>
+                    <div className="text-[11px] text-ink-muted">
+                      By {log.performedByName} ({log.performedByRole.replace(/_/g, ' ')})
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-ink-muted whitespace-nowrap">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
       )}
     </DashboardShell>
   );
