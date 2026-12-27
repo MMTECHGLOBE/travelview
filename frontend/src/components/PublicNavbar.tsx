@@ -35,7 +35,7 @@ export function PublicNavbar() {
       : FALLBACK_NAV_BRANCHES.map((b) => ({ ...b, fullName: `${b.label} Branch` }));
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 text-[#091E32]">
+    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-white/95 backdrop-blur-md border-b border-stone-200/80 text-[#091E32]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3.5 min-w-0 group">
           {settings.logoUrl ? (

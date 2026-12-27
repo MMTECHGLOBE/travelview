@@ -391,7 +391,7 @@ export function DashboardShell({
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-6">
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-5 px-3 space-y-6">
         {NAV_GROUPS.map((group) => {
           const items = visibleLinks.filter((l) => l.group === group);
           if (items.length === 0) return null;
@@ -541,19 +541,19 @@ export function DashboardShell({
   );
 
   return (
-    <div className="h-screen overflow-hidden bg-[#F7F6F2] dark:bg-[#07131E] flex">
-      {/* Mobile Slide-Out Drawer */}
+    <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#F7F6F2] dark:bg-[#07131E] flex">
+      {/* Mobile Slide-Out Drawer (Independently Scrollable & Locked) */}
       <div
-        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 z-50 h-[100dvh] lg:hidden transition-opacity duration-300 ${
           drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
         <div
           onClick={() => setDrawerOpen(false)}
-          className="absolute inset-0 bg-[#04120E]/65 backdrop-blur-sm"
+          className="absolute inset-0 bg-[#04120E]/65 backdrop-blur-sm touch-none"
         />
         <aside
-          className={`relative z-10 h-full w-[284px] max-w-[85vw] shadow-2xl transform transition-transform duration-300 ease-out ${
+          className={`relative z-10 h-full w-[284px] max-w-[85vw] bg-[#0B2820] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl overscroll-contain transform transition-transform duration-300 ease-out ${
             drawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
@@ -563,16 +563,16 @@ export function DashboardShell({
 
       {/* Desktop Collapsible Sidebar (Locked Fixed Left Nav) */}
       <aside
-        className={`hidden lg:block h-screen flex-shrink-0 border-r border-[#174234]/70 transition-[width] duration-300 ease-out ${
+        className={`hidden lg:block h-full flex-shrink-0 border-r border-[#174234]/70 transition-[width] duration-300 ease-out ${
           collapsed ? 'w-[84px]' : 'w-[280px]'
         }`}
       >
         {renderSidebarInner(collapsed, false)}
       </aside>
 
-      {/* Main Content (Independently Scrollable) */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
-        <header className="sticky top-0 z-30 h-[78px] bg-white/95 dark:bg-[#0B1B29]/95 backdrop-blur-md border-b border-[#E6E3DA] dark:border-[#1E354B] px-4 sm:px-8 flex items-center justify-between gap-4">
+      {/* Main Column: Locked Top Header + Independently Scrollable Content */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <header className="flex-shrink-0 z-30 min-h-[72px] sm:min-h-[78px] pt-[env(safe-area-inset-top)] bg-white/95 dark:bg-[#0B1B29]/95 backdrop-blur-md border-b border-[#E6E3DA] dark:border-[#1E354B] px-4 sm:px-8 py-2.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"
@@ -722,7 +722,12 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8 max-w-[1400px] w-full mx-auto space-y-7">
+        <div
+          className={`flex-1 min-h-0 overscroll-y-contain pb-[env(safe-area-inset-bottom)] ${
+            drawerOpen ? 'overflow-hidden' : 'overflow-y-auto'
+          }`}
+        >
+          <main className="p-4 sm:p-8 max-w-[1400px] w-full mx-auto space-y-7">
           {!hideWelcomeBanner && (
             <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#08211A] via-[#0D3127] to-[#144537] text-white p-6 sm:p-7 shadow-luxury border border-[#1E5947]/60">
               <div
@@ -753,8 +758,9 @@ export function DashboardShell({
               </div>
             </section>
           )}
-          {children}
-        </main>
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

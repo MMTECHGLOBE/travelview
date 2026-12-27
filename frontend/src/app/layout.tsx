@@ -26,7 +26,6 @@ export const viewport: Viewport = {
   themeColor: '#0D3127',
   width: 'device-width',
   initialScale: 1,
-  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
@@ -38,7 +37,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'Travel View',
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
   },
   icons: {
     icon: [
