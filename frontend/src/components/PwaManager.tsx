@@ -109,9 +109,9 @@ export function PwaManager() {
   return (
     <div className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-sm rounded-2xl bg-[#0D3127] text-white border border-[#E5C98B]/30 shadow-2xl px-4 py-3.5 flex items-center gap-3">
       <img
-        src="/icons/icon-192x192.png"
+        src="/icons/icon-192x192.png?v=2"
         alt="Travel View App"
-        className="w-10 h-10 rounded-xl shrink-0 border border-[#E5C98B]/40"
+        className="w-10 h-10 rounded-xl shrink-0 border border-[#E5C98B]/40 bg-white object-contain"
       />
       <div className="min-w-0 flex-1">
         <div className="text-xs font-semibold text-white">Install Travel View App</div>

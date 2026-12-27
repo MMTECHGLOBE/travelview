@@ -15,19 +15,19 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['travel', 'hospitality', 'business'],
     icons: [
       {
-        src: '/icons/icon-192x192.png',
+        src: '/icons/icon-192x192.png?v=2',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icons/icon-512x512.png',
+        src: '/icons/icon-512x512.png?v=2',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icons/icon-maskable-512x512.png',
+        src: '/icons/icon-maskable-512x512.png?v=2',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
@@ -38,19 +38,19 @@ export default function manifest(): MetadataRoute.Manifest {
         name: 'Book a Room',
         short_name: 'Book',
         url: '/',
-        icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+        icons: [{ src: '/icons/icon-192x192.png?v=2', sizes: '192x192', type: 'image/png' }],
       },
       {
         name: 'Staff Dashboard',
         short_name: 'Staff',
         url: '/login',
-        icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+        icons: [{ src: '/icons/icon-192x192.png?v=2', sizes: '192x192', type: 'image/png' }],
       },
       {
         name: 'My Bookings',
         short_name: 'Bookings',
         url: '/my-bookings',
-        icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+        icons: [{ src: '/icons/icon-192x192.png?v=2', sizes: '192x192', type: 'image/png' }],
       },
     ],
   };

@@ -4,13 +4,14 @@
  * - Stale-while-revalidate for static Next.js assets & brand icons.
  */
 
-const CACHE_VERSION = 'travelview-static-v1';
+const CACHE_VERSION = 'travelview-static-v2';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,
-  '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png',
-  '/icons/apple-touch-icon.png',
+  '/apple-touch-icon.png',
+  '/icons/icon-192x192.png?v=2',
+  '/icons/icon-512x512.png?v=2',
+  '/icons/apple-touch-icon.png?v=2',
 ];
 
 self.addEventListener('install', (event) => {
