@@ -304,9 +304,10 @@ export function getDashboardRouteForRole(role: StaffRole | null | undefined): st
       return '/dashboard/accounts';
     case 'kitchen':
     case 'kitchen_manager':
+      return '/dashboard/kitchen';
     case 'waiter':
     case 'food_and_beverage':
-      return '/dashboard/kitchen';
+      return '/dashboard/waiter';
     case 'procurement':
     case 'store_manager':
       return '/dashboard/store';
