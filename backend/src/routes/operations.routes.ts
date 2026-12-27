@@ -22,6 +22,8 @@ import {
 } from '../middleware/auth.middleware';
 import { validateRequest } from '../middleware/validate.middleware';
 import { enumerateStayNights, generateBookingRef } from '../services/availability.service';
+import { createOpsNotification, recordAuditLog } from '../services/ops-audit.service';
+import { generateMaintenanceNumber } from './maintenance.routes';
 import { successResponse } from '../utils/api-response';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors';
 
@@ -328,12 +330,16 @@ opsRouter.post(
 
 opsRouter.patch(
   '/rooms/:id/maintenance',
-  requireRole('super_admin', 'branch_manager'),
+  requireRole('super_admin', 'branch_manager', 'maintenance_supervisor'),
   enforceBranchScope('branchId'),
   validateRequest({ params: idParamSchema, body: toggleRoomMaintenanceSchema }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const room = await prisma.room.findUnique({ where: { id: req.params.id } });
+      const staff = req.staff!;
+      const room = await prisma.room.findUnique({
+        where: { id: req.params.id },
+        include: { branch: { select: { slug: true, name: true } } },
+      });
       if (!room) throw new NotFoundError('Physical room not found.');
       if (req.scopedBranchId && room.branchId !== req.scopedBranchId) {
         throw new NotFoundError('Physical room not found in your branch.');
@@ -343,15 +349,127 @@ opsRouter.patch(
         throw new ConflictError('Cannot place an occupied room into maintenance before check-out.');
       }
 
-      const updated = await prisma.room.update({
-        where: { id: room.id },
-        data: {
-          status: req.body.maintenance ? 'MAINTENANCE' : 'AVAILABLE',
-          maintenanceReason: req.body.maintenance ? req.body.maintenanceReason || 'Scheduled maintenance' : null,
-        },
+      const result = await prisma.$transaction(async (tx) => {
+        if (req.body.maintenance) {
+          const reason = req.body.maintenanceReason?.trim() || 'Scheduled room maintenance';
+          const updatedRoom = await tx.room.update({
+            where: { id: room.id },
+            data: {
+              status: 'MAINTENANCE',
+              maintenanceReason: reason,
+            },
+          });
+
+          // Automatically create a Maintenance Request if none is currently open for this room
+          const openExisting = await tx.maintenanceRequest.findFirst({
+            where: {
+              roomId: room.id,
+              status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'] },
+            },
+          });
+
+          let maintenanceRequest = openExisting;
+          if (!openExisting) {
+            const reqNum = generateMaintenanceNumber(room.branch.slug);
+            maintenanceRequest = await tx.maintenanceRequest.create({
+              data: {
+                requestNumber: reqNum,
+                branchId: room.branchId,
+                roomId: room.id,
+                category: 'OTHER',
+                title: `Room ${room.roomNumber}: ${reason}`,
+                description: `Automatically created when Room ${room.roomNumber} (${room.branch.name}) was placed under maintenance. Issue: ${reason}`,
+                priority: 'HIGH',
+                status: 'PENDING',
+                reportedById: staff.id,
+              },
+            });
+
+            await createOpsNotification(tx, {
+              branchId: room.branchId,
+              targetRoles: [
+                'super_admin',
+                'branch_manager',
+                'maintenance_supervisor',
+                'maintenance_technician',
+              ],
+              module: 'MAINTENANCE',
+              severity: 'WARNING',
+              title: `Room ${room.roomNumber} Needs Maintenance (${reqNum})`,
+              message: `${staff.fullName} set Room ${room.roomNumber} to Under Maintenance: ${reason}.`,
+              entityType: 'MaintenanceRequest',
+              entityId: maintenanceRequest.id,
+            });
+
+            await recordAuditLog(tx, {
+              branchId: room.branchId,
+              module: 'MAINTENANCE',
+              action: 'AUTO_REQUEST_FROM_ROOM',
+              entityType: 'MaintenanceRequest',
+              entityId: maintenanceRequest.id,
+              summary: `Auto-created maintenance request ${reqNum} for Room ${room.roomNumber}: ${reason}`,
+              afterData: { roomId: room.id, roomNumber: room.roomNumber, reason },
+              staff,
+            });
+          }
+
+          return { room: updatedRoom, maintenanceRequest };
+        } else {
+          // Restoring room to AVAILABLE: check if there is an active uncompleted maintenance task
+          const openTasks = await tx.maintenanceRequest.findMany({
+            where: {
+              roomId: room.id,
+              status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'] },
+            },
+          });
+
+          const unfinished = openTasks.find((t) =>
+            ['PENDING', 'ASSIGNED', 'IN_PROGRESS'].includes(t.status)
+          );
+          if (unfinished) {
+            throw new ConflictError(
+              `Room ${room.roomNumber} has an open maintenance request (${unfinished.requestNumber} - ${unfinished.status}). Complete and verify the repair in the Maintenance Dashboard before returning the room to Available.`
+            );
+          }
+
+          // If there are COMPLETED requests awaiting verification, authorized manager/supervisor verifies them now
+          const completedIds = openTasks
+            .filter((t) => t.status === 'COMPLETED')
+            .map((t) => t.id);
+          if (completedIds.length > 0) {
+            await tx.maintenanceRequest.updateMany({
+              where: { id: { in: completedIds } },
+              data: {
+                status: 'VERIFIED',
+                verifiedById: staff.id,
+                verifiedAt: new Date(),
+              },
+            });
+          }
+
+          const updatedRoom = await tx.room.update({
+            where: { id: room.id },
+            data: {
+              status: 'AVAILABLE',
+              maintenanceReason: null,
+            },
+          });
+
+          await recordAuditLog(tx, {
+            branchId: room.branchId,
+            module: 'ROOMS',
+            action: 'ROOM_RESTORED_AVAILABLE',
+            entityType: 'Room',
+            entityId: room.id,
+            summary: `Restored Room ${room.roomNumber} from Maintenance to Available.`,
+            staff,
+          });
+
+          return { room: updatedRoom, maintenanceRequest: null };
+        }
       });
 
-      res.json(successResponse(updated));
+      res.json(successResponse(result.room));
     } catch (err) {
       next(err);
     }

@@ -24,6 +24,10 @@ export const prisma: PrismaClient =
         url: normalizePrismaDatabaseUrl(env.DATABASE_URL),
       },
     },
+    transactionOptions: {
+      maxWait: 10000,
+      timeout: 30000,
+    },
     log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   });
 

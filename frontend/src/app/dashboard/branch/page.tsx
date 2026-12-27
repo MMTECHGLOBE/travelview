@@ -27,8 +27,14 @@ const BRANCH_INVITABLE_ROLES: StaffRole[] = [
   'housekeeping',
   'accounts',
   'kitchen',
+  'kitchen_manager',
+  'waiter',
   'procurement',
+  'store_manager',
   'food_and_beverage',
+  'maintenance_supervisor',
+  'maintenance_technician',
+  'utilities_manager',
 ];
 
 const INPUT_CLASS =

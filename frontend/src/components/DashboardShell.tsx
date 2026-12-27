@@ -4,15 +4,20 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Bell,
   Building2,
+  CheckCheck,
   ChefHat,
+  ClipboardList,
   DoorOpen,
   ExternalLink,
+  Fuel,
   LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
   Moon,
+  Package,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,13 +25,21 @@ import {
   Sparkles,
   Sun,
   UserCircle,
+  Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import { STAFF_ROLES, StaffRole } from '@travelview/shared';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getStaffIdentity, getTimeGreeting } from '@/lib/staff-identity';
+import {
+  fetchOpsNotifications,
+  markAllOpsNotificationsRead,
+  markOpsNotificationRead,
+  OpsNotificationsResponse,
+} from '@/lib/ops-api';
 
 interface NavLink {
   label: string;
@@ -88,11 +101,99 @@ const DASHBOARD_LINKS: NavLink[] = [
   },
   {
     label: 'Kitchen & Ops',
-    description: 'Kitchen & Store',
+    description: 'Orders, Recipes & Wastage',
     href: '/dashboard/kitchen',
     group: 'Hotel Operations',
-    roles: ['super_admin', 'branch_manager', 'kitchen', 'procurement', 'food_and_beverage'],
+    roles: [
+      'super_admin',
+      'corporate_viewer',
+      'branch_manager',
+      'kitchen',
+      'kitchen_manager',
+      'waiter',
+      'food_and_beverage',
+      'front_desk',
+    ],
     icon: ChefHat,
+  },
+  {
+    label: 'Store & Inventory',
+    description: 'Stock, Suppliers & Alerts',
+    href: '/dashboard/store',
+    group: 'Hotel Operations',
+    roles: [
+      'super_admin',
+      'corporate_viewer',
+      'branch_manager',
+      'store_manager',
+      'procurement',
+      'kitchen_manager',
+      'maintenance_supervisor',
+      'accounts',
+    ],
+    icon: Package,
+  },
+  {
+    label: 'Maintenance',
+    description: 'Room & Facility Repairs',
+    href: '/dashboard/maintenance',
+    group: 'Hotel Operations',
+    roles: [
+      'super_admin',
+      'corporate_viewer',
+      'branch_manager',
+      'maintenance_supervisor',
+      'maintenance_technician',
+      'accounts',
+    ],
+    icon: Wrench,
+  },
+  {
+    label: 'Diesel Management',
+    description: 'Tanks, Purchases & Generators',
+    href: '/dashboard/diesel',
+    group: 'Hotel Operations',
+    roles: [
+      'super_admin',
+      'corporate_viewer',
+      'branch_manager',
+      'utilities_manager',
+      'maintenance_supervisor',
+      'accounts',
+    ],
+    icon: Fuel,
+  },
+  {
+    label: 'Electricity',
+    description: 'Meters, Readings & Bills',
+    href: '/dashboard/electricity',
+    group: 'Hotel Operations',
+    roles: [
+      'super_admin',
+      'corporate_viewer',
+      'branch_manager',
+      'utilities_manager',
+      'maintenance_supervisor',
+      'accounts',
+    ],
+    icon: Zap,
+  },
+  {
+    label: 'Ops Reports & Audit',
+    description: 'Expenses & Activity Log',
+    href: '/dashboard/reports',
+    group: 'Head Office',
+    roles: [
+      'super_admin',
+      'corporate_viewer',
+      'branch_manager',
+      'accounts',
+      'kitchen_manager',
+      'store_manager',
+      'maintenance_supervisor',
+      'utilities_manager',
+    ],
+    icon: ClipboardList,
   },
   {
     label: 'My Profile',
@@ -128,6 +229,26 @@ export function DashboardShell({
   const { theme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<OpsNotificationsResponse | null>(null);
+
+  useEffect(() => {
+    if (!staffProfile) return;
+    let active = true;
+    const load = () => {
+      fetchOpsNotifications()
+        .then((res) => {
+          if (active) setNotifs(res);
+        })
+        .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 30_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [staffProfile]);
 
   useEffect(() => {
     try {
@@ -458,6 +579,96 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2.5 flex-shrink-0">
+            {/* Operational Notifications Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((v) => !v)}
+                title="Notifications"
+                aria-label="Notifications"
+                className="relative p-2.5 rounded-xl border border-[#E6E3DA] dark:border-[#1E354B] bg-[#FAF9F6] dark:bg-[#0E2133] text-[#0D3127] dark:text-[#E5C98B] hover:border-[#1B5A48] transition"
+              >
+                <Bell className="w-4 h-4" />
+                {(notifs?.unreadCount ?? 0) > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {notifs!.unreadCount > 9 ? '9+' : notifs!.unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-[calc(100%+8px)] w-80 sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl bg-surface-card border border-surface-border shadow-2xl z-50">
+                  <div className="px-4 py-3 border-b border-surface-border flex items-center justify-between">
+                    <span className="text-xs font-bold text-ink-primary">
+                      Notifications ({notifs?.unreadCount ?? 0} unread)
+                    </span>
+                    {(notifs?.unreadCount ?? 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await markAllOpsNotificationsRead();
+                          const updated = await fetchOpsNotifications();
+                          setNotifs(updated);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#134738] dark:text-[#8DD3BC] hover:underline"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {(notifs?.notifications ?? []).length === 0 ? (
+                    <div className="p-6 text-center text-xs text-ink-muted">
+                      No notifications right now.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-surface-border">
+                      {notifs!.notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={async () => {
+                            if (!n.isRead) {
+                              await markOpsNotificationRead(n.id);
+                              setNotifs((prev) =>
+                                prev
+                                  ? {
+                                      unreadCount: Math.max(0, prev.unreadCount - 1),
+                                      notifications: prev.notifications.map((item) =>
+                                        item.id === n.id ? { ...item, isRead: true } : item
+                                      ),
+                                    }
+                                  : prev
+                              );
+                            }
+                          }}
+                          className={`w-full text-left px-4 py-3 hover:bg-surface-canvas/70 transition space-y-1 ${
+                            n.isRead ? 'opacity-70' : 'bg-[#FBF9F4] dark:bg-[#0D2131]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8924A]">
+                              {n.module}
+                              {n.branch ? ` · ${n.branch.name}` : ''}
+                            </span>
+                            <span className="text-[10px] text-ink-muted">
+                              {new Date(n.createdAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-ink-primary">{n.title}</div>
+                          <div className="text-[11px] text-ink-muted leading-relaxed">
+                            {n.message}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <Link
               href="/dashboard/profile"
               title="My Profile"

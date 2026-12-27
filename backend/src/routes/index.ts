@@ -9,6 +9,12 @@ import { bookingsRouter } from './bookings.routes';
 import { paymentsRouter, webhooksRouter } from './payments.routes';
 import { opsRouter } from './operations.routes';
 import { settingsRouter } from './settings.routes';
+import { storeRouter } from './store.routes';
+import { kitchenRouter } from './kitchen.routes';
+import { maintenanceRouter } from './maintenance.routes';
+import { dieselRouter } from './diesel.routes';
+import { electricityRouter } from './electricity.routes';
+import { opsHubRouter } from './ops-hub.routes';
 
 export const apiRouter = Router();
 
@@ -21,5 +27,11 @@ apiRouter.use('/availability', availabilityRouter);
 apiRouter.use('/bookings', bookingsRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/webhooks', webhooksRouter);
+apiRouter.use('/ops/store', storeRouter);
+apiRouter.use('/ops/kitchen', kitchenRouter);
+apiRouter.use('/ops/maintenance', maintenanceRouter);
+apiRouter.use('/ops/diesel', dieselRouter);
+apiRouter.use('/ops/electricity', electricityRouter);
+apiRouter.use('/ops/hub', opsHubRouter);
 apiRouter.use('/ops', opsRouter);
 apiRouter.use('/settings', settingsRouter);

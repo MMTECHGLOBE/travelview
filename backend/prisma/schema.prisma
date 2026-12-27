@@ -26,6 +26,7 @@ enum DepartmentKey {
   housekeeping
   maintenance
   accounts
+  utilities
 
   @@map("department_key")
 }
@@ -38,8 +39,14 @@ enum StaffRole {
   housekeeping
   accounts
   kitchen
+  kitchen_manager
+  waiter
   procurement
+  store_manager
   food_and_beverage
+  maintenance_supervisor
+  maintenance_technician
+  utilities_manager
 
   @@map("staff_role")
 }
@@ -133,6 +140,25 @@ model Branch {
   payments         Payment[]
   housekeepingLogs HousekeepingLog[]
 
+  storeCategories          StoreCategory[]
+  storeSuppliers           StoreSupplier[]
+  inventoryItems           InventoryItem[]
+  inventoryTransactions    InventoryTransaction[]
+  stockAdjustmentRequests  StockAdjustmentRequest[]
+  menuItems                MenuItem[]
+  kitchenOrders            KitchenOrder[]
+  foodWastageLogs          FoodWastageLog[]
+  maintenanceRequests      MaintenanceRequest[]
+  dieselTanks              DieselTank[]
+  dieselGenerators         DieselGenerator[]
+  dieselTransactions       DieselTransaction[]
+  electricityMeters        ElectricityMeter[]
+  electricityReadings      ElectricityReading[]
+  electricityBills         ElectricityBill[]
+  powerOutageLogs          PowerOutageLog[]
+  opsNotifications         OpsNotification[]
+  auditLogs                AuditLog[]
+
   @@index([isActive])
   @@map("branches")
 }
@@ -182,6 +208,25 @@ model StaffProfile {
   recordedPayments   Payment[]         @relation("PaymentRecordedBy")
   cleanedLogs        HousekeepingLog[] @relation("HousekeepingCleanedBy")
 
+  inventoryTransactionsPerformed InventoryTransaction[]   @relation("InvTxPerformedBy")
+  inventoryTransactionsApproved  InventoryTransaction[]   @relation("InvTxApprovedBy")
+  stockAdjustmentsRequested      StockAdjustmentRequest[] @relation("AdjRequestedBy")
+  stockAdjustmentsReviewed       StockAdjustmentRequest[] @relation("AdjReviewedBy")
+  kitchenOrdersCreated           KitchenOrder[]           @relation("KitchenOrderCreatedBy")
+  kitchenOrdersAccepted          KitchenOrder[]           @relation("KitchenOrderAcceptedBy")
+  kitchenOrdersServed            KitchenOrder[]           @relation("KitchenOrderServedBy")
+  foodWastageRecorded            FoodWastageLog[]         @relation("FoodWastageRecordedBy")
+  maintenanceReported            MaintenanceRequest[]     @relation("MaintReportedBy")
+  maintenanceAssignedTo          MaintenanceRequest[]     @relation("MaintAssignedTo")
+  maintenanceAssignedBy          MaintenanceRequest[]     @relation("MaintAssignedBy")
+  maintenanceVerifiedBy          MaintenanceRequest[]     @relation("MaintVerifiedBy")
+  maintenanceMaterialsRecorded   MaintenanceMaterial[]    @relation("MaintMatRecordedBy")
+  dieselTransactionsRecorded     DieselTransaction[]      @relation("DieselTxRecordedBy")
+  electricityReadingsRecorded    ElectricityReading[]     @relation("ElecReadingRecordedBy")
+  electricityBillsRecorded       ElectricityBill[]        @relation("ElecBillRecordedBy")
+  powerOutagesRecorded           PowerOutageLog[]         @relation("OutageRecordedBy")
+  auditLogsPerformed             AuditLog[]               @relation("AuditPerformedBy")
+
   @@index([branchId])
   @@index([role])
   @@index([isActive])
@@ -229,8 +274,9 @@ model Room {
 
   branch           Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)
   category         RoomCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  bookings         Booking[]         @relation("AssignedRoomBookings")
-  housekeepingLogs HousekeepingLog[]
+  bookings            Booking[]            @relation("AssignedRoomBookings")
+  housekeepingLogs    HousekeepingLog[]
+  maintenanceRequests MaintenanceRequest[]
 
   @@unique([branchId, roomNumber])
   @@index([branchId, categoryId, status])
@@ -355,4 +401,623 @@ model UserAccount {
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("auth_accounts")
+}
+
+// =============================================================================
+// OPERATIONAL MANAGEMENT MODULES (KITCHEN, STORE, MAINTENANCE, DIESEL, ELECTRICITY)
+// =============================================================================
+
+enum InventoryTransactionType {
+  STOCK_IN
+  KITCHEN_DEDUCTION
+  KITCHEN_REVERSAL
+  DEPARTMENT_ISSUE
+  MAINTENANCE_ISSUE
+  DAMAGED
+  EXPIRED
+  WASTAGE
+  ADJUSTMENT
+  RECONCILIATION
+
+  @@map("inventory_transaction_type")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("approval_status")
+}
+
+enum KitchenOrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+
+  @@map("kitchen_order_status")
+}
+
+enum MaintenanceCategory {
+  AIR_CONDITIONING
+  ELECTRICAL
+  PLUMBING
+  FURNITURE
+  GENERATOR
+  ELEVATOR
+  KITCHEN_EQUIPMENT
+  BATHROOM
+  PAINTING
+  STRUCTURAL
+  OTHER
+
+  @@map("maintenance_category")
+}
+
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  EMERGENCY
+
+  @@map("maintenance_priority")
+}
+
+enum MaintenanceStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  VERIFIED
+  REJECTED
+
+  @@map("maintenance_status")
+}
+
+enum DieselTransactionType {
+  PURCHASE
+  CONSUMPTION
+  TANK_DIP_READING
+  ADJUSTMENT
+
+  @@map("diesel_transaction_type")
+}
+
+enum ElectricityMeterType {
+  GRID
+  GENERATOR_SUBMETER
+  SOLAR
+
+  @@map("electricity_meter_type")
+}
+
+enum UtilityBillStatus {
+  UNPAID
+  PARTIAL
+  PAID
+
+  @@map("utility_bill_status")
+}
+
+// -----------------------------------------------------------------------------
+// 11. STORE & INVENTORY MANAGEMENT
+// -----------------------------------------------------------------------------
+
+model StoreCategory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  name      String   @db.VarChar(120)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  items  InventoryItem[]
+
+  @@unique([branchId, name])
+  @@index([branchId])
+  @@map("store_categories")
+}
+
+model StoreSupplier {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  name      String   @db.VarChar(160)
+  phone     String?  @db.VarChar(40)
+  email     String?  @db.VarChar(160)
+  address   String?  @db.Text
+  notes     String?  @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  transactions InventoryTransaction[]
+
+  @@index([branchId])
+  @@map("store_suppliers")
+}
+
+model InventoryItem {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  categoryId    String   @map("category_id") @db.Uuid
+  name          String   @db.VarChar(160)
+  sku           String?  @db.VarChar(60)
+  unit          String   @db.VarChar(30)
+  currentStock  Decimal  @default(0) @map("current_stock") @db.Decimal(14, 3)
+  minStockLevel Decimal  @default(0) @map("min_stock_level") @db.Decimal(14, 3)
+  unitCost      Decimal  @default(0) @map("unit_cost") @db.Decimal(12, 2)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch               Branch                   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  category             StoreCategory            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  transactions         InventoryTransaction[]
+  adjustmentRequests   StockAdjustmentRequest[]
+  recipeIngredients    RecipeIngredient[]
+  foodWastageLogs      FoodWastageLog[]
+  maintenanceMaterials MaintenanceMaterial[]
+
+  @@unique([branchId, name])
+  @@index([branchId, categoryId])
+  @@map("inventory_items")
+}
+
+model InventoryTransaction {
+  id                   String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId             String                   @map("branch_id") @db.Uuid
+  itemId               String                   @map("item_id") @db.Uuid
+  transactionType      InventoryTransactionType @map("transaction_type")
+  quantityChange       Decimal                  @map("quantity_change") @db.Decimal(14, 3)
+  unit                 String                   @db.VarChar(30)
+  previousBalance      Decimal                  @map("previous_balance") @db.Decimal(14, 3)
+  newBalance           Decimal                  @map("new_balance") @db.Decimal(14, 3)
+  unitCost             Decimal                  @default(0) @map("unit_cost") @db.Decimal(12, 2)
+  totalCost            Decimal                  @default(0) @map("total_cost") @db.Decimal(14, 2)
+  supplierId           String?                  @map("supplier_id") @db.Uuid
+  receivedDate         DateTime?                @map("received_date") @db.Timestamptz(6)
+  departmentName       String?                  @map("department_name") @db.VarChar(120)
+  kitchenOrderId       String?                  @map("kitchen_order_id") @db.Uuid
+  maintenanceRequestId String?                  @map("maintenance_request_id") @db.Uuid
+  reason               String                   @db.Text
+  performedById        String                   @map("performed_by_id") @db.Uuid
+  approvedById         String?                  @map("approved_by_id") @db.Uuid
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch             Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  item               InventoryItem       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  supplier           StoreSupplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  kitchenOrder       KitchenOrder?       @relation(fields: [kitchenOrderId], references: [id], onDelete: SetNull)
+  maintenanceRequest MaintenanceRequest? @relation(fields: [maintenanceRequestId], references: [id], onDelete: SetNull)
+  performedBy        StaffProfile        @relation("InvTxPerformedBy", fields: [performedById], references: [id], onDelete: Restrict)
+  approvedBy         StaffProfile?       @relation("InvTxApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([branchId, createdAt])
+  @@index([itemId, createdAt])
+  @@index([kitchenOrderId])
+  @@index([maintenanceRequestId])
+  @@map("inventory_transactions")
+}
+
+model StockAdjustmentRequest {
+  id                      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId                String         @map("branch_id") @db.Uuid
+  itemId                  String         @map("item_id") @db.Uuid
+  requestedQuantityChange Decimal        @map("requested_quantity_change") @db.Decimal(14, 3)
+  unit                    String         @db.VarChar(30)
+  reason                  String         @db.Text
+  status                  ApprovalStatus @default(PENDING)
+  requestedById           String         @map("requested_by_id") @db.Uuid
+  reviewedById            String?        @map("reviewed_by_id") @db.Uuid
+  reviewNote              String?        @map("review_note") @db.Text
+  createdAt               DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  reviewedAt              DateTime?      @map("reviewed_at") @db.Timestamptz(6)
+
+  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  item        InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  requestedBy StaffProfile  @relation("AdjRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy  StaffProfile? @relation("AdjReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([branchId, status])
+  @@map("stock_adjustment_requests")
+}
+
+// -----------------------------------------------------------------------------
+// 12. KITCHEN MANAGEMENT (MENU, RECIPES, ORDERS, WASTAGE)
+// -----------------------------------------------------------------------------
+
+model MenuItem {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  name        String   @db.VarChar(160)
+  category    String   @default("Main Course") @db.VarChar(80)
+  price       Decimal  @db.Decimal(12, 2)
+  description String?  @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch            Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  recipeIngredients RecipeIngredient[]
+  orderItems        KitchenOrderItem[]
+  wastageLogs       FoodWastageLog[]
+
+  @@unique([branchId, name])
+  @@index([branchId])
+  @@map("menu_items")
+}
+
+model RecipeIngredient {
+  id              String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  menuItemId      String  @map("menu_item_id") @db.Uuid
+  inventoryItemId String  @map("inventory_item_id") @db.Uuid
+  quantity        Decimal @db.Decimal(14, 3)
+  unit            String  @db.VarChar(30)
+
+  menuItem      MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  @@unique([menuItemId, inventoryItemId])
+  @@index([menuItemId])
+  @@map("recipe_ingredients")
+}
+
+model KitchenOrder {
+  id                   String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber          String             @unique @map("order_number") @db.VarChar(40)
+  branchId             String             @map("branch_id") @db.Uuid
+  roomOrTable          String             @map("room_or_table") @db.VarChar(120)
+  guestName            String?            @map("guest_name") @db.VarChar(150)
+  notes                String?            @db.Text
+  status               KitchenOrderStatus @default(PENDING)
+  totalAmount          Decimal            @default(0) @map("total_amount") @db.Decimal(12, 2)
+  stockDeducted        Boolean            @default(false) @map("stock_deducted")
+  stockDeductedAt      DateTime?          @map("stock_deducted_at") @db.Timestamptz(6)
+  stockReversed        Boolean            @default(false) @map("stock_reversed")
+  stockReversedAt      DateTime?          @map("stock_reversed_at") @db.Timestamptz(6)
+  preparationStartedAt DateTime?          @map("preparation_started_at") @db.Timestamptz(6)
+  rejectionReason      String?            @map("rejection_reason") @db.Text
+  cancellationReason   String?            @map("cancellation_reason") @db.Text
+  createdById          String             @map("created_by_id") @db.Uuid
+  acceptedById         String?            @map("accepted_by_id") @db.Uuid
+  servedById           String?            @map("served_by_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch                Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  createdBy             StaffProfile           @relation("KitchenOrderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  acceptedBy            StaffProfile?          @relation("KitchenOrderAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  servedBy              StaffProfile?          @relation("KitchenOrderServedBy", fields: [servedById], references: [id], onDelete: SetNull)
+  items                 KitchenOrderItem[]
+  inventoryTransactions InventoryTransaction[]
+
+  @@index([branchId, status, createdAt])
+  @@map("kitchen_orders")
+}
+
+model KitchenOrderItem {
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId    String  @map("order_id") @db.Uuid
+  menuItemId String? @map("menu_item_id") @db.Uuid
+  itemName   String  @map("item_name") @db.VarChar(160)
+  quantity   Int
+  unitPrice  Decimal @map("unit_price") @db.Decimal(12, 2)
+  subtotal   Decimal @db.Decimal(12, 2)
+
+  order    KitchenOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem?    @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("kitchen_order_items")
+}
+
+model FoodWastageLog {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String   @map("branch_id") @db.Uuid
+  menuItemId      String?  @map("menu_item_id") @db.Uuid
+  inventoryItemId String?  @map("inventory_item_id") @db.Uuid
+  itemName        String   @map("item_name") @db.VarChar(160)
+  quantity        Decimal  @db.Decimal(14, 3)
+  unit            String   @db.VarChar(30)
+  estimatedCost   Decimal  @default(0) @map("estimated_cost") @db.Decimal(12, 2)
+  reason          String   @db.Text
+  deductFromStore Boolean  @default(false) @map("deduct_from_store")
+  recordedById    String   @map("recorded_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  menuItem      MenuItem?      @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  recordedBy    StaffProfile   @relation("FoodWastageRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, createdAt])
+  @@map("food_wastage_logs")
+}
+
+// -----------------------------------------------------------------------------
+// 13. MAINTENANCE MANAGEMENT
+// -----------------------------------------------------------------------------
+
+model MaintenanceRequest {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestNumber String              @unique @map("request_number") @db.VarChar(40)
+  branchId      String              @map("branch_id") @db.Uuid
+  roomId        String?             @map("room_id") @db.Uuid
+  facilityArea  String?             @map("facility_area") @db.VarChar(150)
+  category      MaintenanceCategory @default(OTHER)
+  title         String              @db.VarChar(200)
+  description   String              @db.Text
+  priority      MaintenancePriority @default(MEDIUM)
+  status        MaintenanceStatus   @default(PENDING)
+  dueDate       DateTime?           @map("due_date") @db.Timestamptz(6)
+  reportedById  String              @map("reported_by_id") @db.Uuid
+  assignedToId  String?             @map("assigned_to_id") @db.Uuid
+  assignedById  String?             @map("assigned_by_id") @db.Uuid
+  acceptedAt    DateTime?           @map("accepted_at") @db.Timestamptz(6)
+  startedAt     DateTime?           @map("started_at") @db.Timestamptz(6)
+  completedAt   DateTime?           @map("completed_at") @db.Timestamptz(6)
+  verifiedById  String?             @map("verified_by_id") @db.Uuid
+  verifiedAt    DateTime?           @map("verified_at") @db.Timestamptz(6)
+  workPerformed String?             @map("work_performed") @db.Text
+  laborCost     Decimal             @default(0) @map("labor_cost") @db.Decimal(12, 2)
+  materialsCost Decimal             @default(0) @map("materials_cost") @db.Decimal(12, 2)
+  totalCost     Decimal             @default(0) @map("total_cost") @db.Decimal(12, 2)
+  beforePhotos  String[]            @default([]) @map("before_photos")
+  afterPhotos   String[]            @default([]) @map("after_photos")
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch                Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  room                  Room?                  @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  reportedBy            StaffProfile           @relation("MaintReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  assignedTo            StaffProfile?          @relation("MaintAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedBy            StaffProfile?          @relation("MaintAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  verifiedBy            StaffProfile?          @relation("MaintVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  materialsUsed         MaintenanceMaterial[]
+  inventoryTransactions InventoryTransaction[]
+
+  @@index([branchId, status, priority])
+  @@index([roomId, status])
+  @@map("maintenance_requests")
+}
+
+model MaintenanceMaterial {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  maintenanceRequestId String   @map("maintenance_request_id") @db.Uuid
+  inventoryItemId      String?  @map("inventory_item_id") @db.Uuid
+  itemName             String   @map("item_name") @db.VarChar(160)
+  quantity             Decimal  @db.Decimal(14, 3)
+  unit                 String   @db.VarChar(30)
+  unitCost             Decimal  @default(0) @map("unit_cost") @db.Decimal(12, 2)
+  totalCost            Decimal  @default(0) @map("total_cost") @db.Decimal(12, 2)
+  deductedFromStore    Boolean  @default(false) @map("deducted_from_store")
+  recordedById         String   @map("recorded_by_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  maintenanceRequest MaintenanceRequest @relation(fields: [maintenanceRequestId], references: [id], onDelete: Cascade)
+  inventoryItem      InventoryItem?     @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  recordedBy         StaffProfile       @relation("MaintMatRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([maintenanceRequestId])
+  @@map("maintenance_materials")
+}
+
+// -----------------------------------------------------------------------------
+// 14. DIESEL MANAGEMENT
+// -----------------------------------------------------------------------------
+
+model DieselTank {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId                String    @map("branch_id") @db.Uuid
+  name                    String    @db.VarChar(120)
+  capacityLitres          Decimal   @map("capacity_litres") @db.Decimal(12, 2)
+  currentBalanceLitres    Decimal   @default(0) @map("current_balance_litres") @db.Decimal(12, 2)
+  lowLevelThresholdLitres Decimal   @default(500) @map("low_level_threshold_litres") @db.Decimal(12, 2)
+  sensorDeviceId          String?   @map("sensor_device_id") @db.VarChar(120)
+  lastSensorReadingAt     DateTime? @map("last_sensor_reading_at") @db.Timestamptz(6)
+  isActive                Boolean   @default(true) @map("is_active")
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  transactions DieselTransaction[]
+
+  @@unique([branchId, name])
+  @@index([branchId])
+  @@map("diesel_tanks")
+}
+
+model DieselGenerator {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId              String   @map("branch_id") @db.Uuid
+  name                  String   @db.VarChar(120)
+  ratedCapacityKva      Int?     @map("rated_capacity_kva")
+  expectedLitresPerHour Decimal? @map("expected_litres_per_hour") @db.Decimal(8, 2)
+  currentMeterHours     Decimal  @default(0) @map("current_meter_hours") @db.Decimal(12, 2)
+  isActive              Boolean  @default(true) @map("is_active")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  transactions DieselTransaction[]
+
+  @@unique([branchId, name])
+  @@index([branchId])
+  @@map("diesel_generators")
+}
+
+model DieselTransaction {
+  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId           String                @map("branch_id") @db.Uuid
+  tankId             String                @map("tank_id") @db.Uuid
+  generatorId        String?               @map("generator_id") @db.Uuid
+  transactionType    DieselTransactionType @map("transaction_type")
+  openingBalance     Decimal               @map("opening_balance") @db.Decimal(12, 2)
+  quantityLitres     Decimal               @map("quantity_litres") @db.Decimal(12, 2)
+  closingBalance     Decimal               @map("closing_balance") @db.Decimal(12, 2)
+  supplierName       String?               @map("supplier_name") @db.VarChar(160)
+  invoiceNumber      String?               @map("invoice_number") @db.VarChar(80)
+  pricePerLitre      Decimal?              @map("price_per_litre") @db.Decimal(12, 2)
+  totalCost          Decimal               @default(0) @map("total_cost") @db.Decimal(14, 2)
+  runningHours       Decimal?              @map("running_hours") @db.Decimal(8, 2)
+  meterReadingBefore Decimal?              @map("meter_reading_before") @db.Decimal(12, 2)
+  meterReadingAfter  Decimal?              @map("meter_reading_after") @db.Decimal(12, 2)
+  isAbnormal         Boolean               @default(false) @map("is_abnormal")
+  abnormalNote       String?               @map("abnormal_note") @db.Text
+  notes              String?               @db.Text
+  recordedById       String                @map("recorded_by_id") @db.Uuid
+  recordedAt         DateTime              @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch     Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tank       DieselTank       @relation(fields: [tankId], references: [id], onDelete: Cascade)
+  generator  DieselGenerator? @relation(fields: [generatorId], references: [id], onDelete: SetNull)
+  recordedBy StaffProfile     @relation("DieselTxRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, recordedAt])
+  @@index([tankId, recordedAt])
+  @@map("diesel_transactions")
+}
+
+// -----------------------------------------------------------------------------
+// 15. ELECTRICITY MANAGEMENT
+// -----------------------------------------------------------------------------
+
+model ElectricityMeter {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId            String               @map("branch_id") @db.Uuid
+  name                String               @db.VarChar(120)
+  meterNumber         String               @map("meter_number") @db.VarChar(80)
+  meterType           ElectricityMeterType @default(GRID) @map("meter_type")
+  tariffPerKwh        Decimal              @default(200) @map("tariff_per_kwh") @db.Decimal(10, 2)
+  expectedDailyMaxKwh Decimal?             @map("expected_daily_max_kwh") @db.Decimal(10, 2)
+  lastReadingKwh      Decimal              @default(0) @map("last_reading_kwh") @db.Decimal(14, 2)
+  isActive            Boolean              @default(true) @map("is_active")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch   Branch               @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  readings ElectricityReading[]
+  bills    ElectricityBill[]
+
+  @@unique([branchId, meterNumber])
+  @@index([branchId])
+  @@map("electricity_meters")
+}
+
+model ElectricityReading {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId           String   @map("branch_id") @db.Uuid
+  meterId            String   @map("meter_id") @db.Uuid
+  previousReadingKwh Decimal  @map("previous_reading_kwh") @db.Decimal(14, 2)
+  currentReadingKwh  Decimal  @map("current_reading_kwh") @db.Decimal(14, 2)
+  unitsConsumedKwh   Decimal  @map("units_consumed_kwh") @db.Decimal(14, 2)
+  tariffPerKwh       Decimal  @map("tariff_per_kwh") @db.Decimal(10, 2)
+  estimatedCost      Decimal  @map("estimated_cost") @db.Decimal(14, 2)
+  isAbnormal         Boolean  @default(false) @map("is_abnormal")
+  abnormalNote       String?  @map("abnormal_note") @db.Text
+  notes              String?  @db.Text
+  readingDate        DateTime @default(now()) @map("reading_date") @db.Timestamptz(6)
+  recordedById       String   @map("recorded_by_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch     Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  meter      ElectricityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  recordedBy StaffProfile     @relation("ElecReadingRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, readingDate])
+  @@index([meterId, readingDate])
+  @@map("electricity_readings")
+}
+
+model ElectricityBill {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId         String            @map("branch_id") @db.Uuid
+  meterId          String?           @map("meter_id") @db.Uuid
+  billingPeriod    String            @map("billing_period") @db.VarChar(80)
+  providerName     String            @map("provider_name") @db.VarChar(120)
+  unitsBilledKwh   Decimal?          @map("units_billed_kwh") @db.Decimal(14, 2)
+  billAmount       Decimal           @map("bill_amount") @db.Decimal(14, 2)
+  amountPaid       Decimal           @default(0) @map("amount_paid") @db.Decimal(14, 2)
+  paymentStatus    UtilityBillStatus @default(UNPAID) @map("payment_status")
+  paymentMethod    String?           @map("payment_method") @db.VarChar(60)
+  paymentReference String?           @map("payment_reference") @db.VarChar(120)
+  paidAt           DateTime?         @map("paid_at") @db.Timestamptz(6)
+  dueDate          DateTime?         @map("due_date") @db.Timestamptz(6)
+  recordedById     String            @map("recorded_by_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch     Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  meter      ElectricityMeter? @relation(fields: [meterId], references: [id], onDelete: SetNull)
+  recordedBy StaffProfile      @relation("ElecBillRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, createdAt])
+  @@map("electricity_bills")
+}
+
+model PowerOutageLog {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  startedAt       DateTime  @map("started_at") @db.Timestamptz(6)
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(6)
+  durationMinutes Int?      @map("duration_minutes")
+  generatorUsed   Boolean   @default(true) @map("generator_used")
+  notes           String?   @db.Text
+  recordedById    String    @map("recorded_by_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch     Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  recordedBy StaffProfile @relation("OutageRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, startedAt])
+  @@map("power_outage_logs")
+}
+
+// -----------------------------------------------------------------------------
+// 16. IN-APP NOTIFICATIONS & IMMUTABLE AUDIT TRAIL
+// -----------------------------------------------------------------------------
+
+model OpsNotification {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId     String?  @map("branch_id") @db.Uuid
+  targetRoles  String[] @default([]) @map("target_roles")
+  targetUserId String?  @map("target_user_id") @db.Uuid
+  module       String   @db.VarChar(40)
+  severity     String   @default("INFO") @db.VarChar(20)
+  title        String   @db.VarChar(180)
+  message      String   @db.Text
+  entityType   String?  @map("entity_type") @db.VarChar(60)
+  entityId     String?  @map("entity_id") @db.VarChar(100)
+  readByIds    String[] @default([]) @map("read_by_ids")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, createdAt])
+  @@index([module, createdAt])
+  @@map("ops_notifications")
+}
+
+model AuditLog {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String?  @map("branch_id") @db.Uuid
+  module          String   @db.VarChar(40)
+  action          String   @db.VarChar(80)
+  entityType      String   @map("entity_type") @db.VarChar(60)
+  entityId        String   @map("entity_id") @db.VarChar(100)
+  summary         String   @db.Text
+  beforeData      Json?    @map("before_data")
+  afterData       Json?    @map("after_data")
+  performedById   String   @map("performed_by_id") @db.Uuid
+  performedByName String   @map("performed_by_name") @db.VarChar(150)
+  performedByRole String   @map("performed_by_role") @db.VarChar(60)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  performedBy StaffProfile @relation("AuditPerformedBy", fields: [performedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, createdAt])
+  @@index([module, createdAt])
+  @@index([entityType, entityId])
+  @@map("ops_audit_logs")
 }

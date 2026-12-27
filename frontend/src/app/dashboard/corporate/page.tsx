@@ -56,6 +56,7 @@ const DEPARTMENT_LABELS: Record<DepartmentKey, string> = {
   housekeeping: 'Housekeeping (Laundry)',
   maintenance: 'Maintenance',
   accounts: 'Accounts / Finance',
+  utilities: 'Utilities (Diesel & Electricity)',
 };
 
 const INPUT_CLASS =

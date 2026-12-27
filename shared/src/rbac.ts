@@ -31,6 +31,25 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'accounts:read',
     'accounts:export',
     'kitchen:read',
+    'kitchen:orders:create',
+    'kitchen:orders:process',
+    'kitchen:orders:serve',
+    'kitchen:recipes:write',
+    'kitchen:wastage:write',
+    'store:read',
+    'store:write',
+    'store:adjust:approve',
+    'maintenance:read',
+    'maintenance:create',
+    'maintenance:assign',
+    'maintenance:work',
+    'maintenance:verify',
+    'diesel:read',
+    'diesel:write',
+    'electricity:read',
+    'electricity:write',
+    'reports:ops:read',
+    'audit:read',
     'procurement:read',
     'fnb:read',
   ],
@@ -39,6 +58,13 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'branch:read',
     'accounts:read',
     'accounts:export',
+    'kitchen:read',
+    'store:read',
+    'maintenance:read',
+    'diesel:read',
+    'electricity:read',
+    'reports:ops:read',
+    'audit:read',
   ],
   branch_manager: [
     'branch:read',
@@ -56,6 +82,24 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'accounts:read',
     'accounts:export',
     'kitchen:read',
+    'kitchen:orders:create',
+    'kitchen:orders:process',
+    'kitchen:orders:serve',
+    'kitchen:recipes:write',
+    'kitchen:wastage:write',
+    'store:read',
+    'store:write',
+    'store:adjust:approve',
+    'maintenance:read',
+    'maintenance:create',
+    'maintenance:assign',
+    'maintenance:verify',
+    'diesel:read',
+    'diesel:write',
+    'electricity:read',
+    'electricity:write',
+    'reports:ops:read',
+    'audit:read',
     'procurement:read',
     'fnb:read',
   ],
@@ -65,28 +109,95 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'frontdesk:checkin',
     'frontdesk:checkout',
     'frontdesk:walkin',
+    'kitchen:read',
+    'kitchen:orders:create',
+    'maintenance:create',
   ],
   housekeeping: [
     'branch:read',
     'housekeeping:read',
     'housekeeping:clean',
+    'maintenance:create',
   ],
   accounts: [
     'branch:read',
     'accounts:read',
     'accounts:export',
+    'store:read',
+    'maintenance:read',
+    'diesel:read',
+    'electricity:read',
+    'reports:ops:read',
   ],
   kitchen: [
     'branch:read',
     'kitchen:read',
+    'kitchen:orders:process',
+    'kitchen:wastage:write',
+    'store:read',
+  ],
+  kitchen_manager: [
+    'branch:read',
+    'kitchen:read',
+    'kitchen:orders:create',
+    'kitchen:orders:process',
+    'kitchen:orders:serve',
+    'kitchen:recipes:write',
+    'kitchen:wastage:write',
+    'store:read',
+    'reports:ops:read',
+  ],
+  waiter: [
+    'branch:read',
+    'kitchen:read',
+    'kitchen:orders:create',
+    'kitchen:orders:serve',
+    'fnb:read',
   ],
   procurement: [
     'branch:read',
     'procurement:read',
+    'store:read',
+    'store:write',
+  ],
+  store_manager: [
+    'branch:read',
+    'procurement:read',
+    'store:read',
+    'store:write',
+    'reports:ops:read',
   ],
   food_and_beverage: [
     'branch:read',
+    'kitchen:read',
+    'kitchen:orders:create',
+    'kitchen:orders:serve',
     'fnb:read',
+  ],
+  maintenance_supervisor: [
+    'branch:read',
+    'branch:rooms:maintenance',
+    'maintenance:read',
+    'maintenance:create',
+    'maintenance:assign',
+    'maintenance:work',
+    'maintenance:verify',
+    'store:read',
+    'reports:ops:read',
+  ],
+  maintenance_technician: [
+    'branch:read',
+    'maintenance:read',
+    'maintenance:work',
+    'store:read',
+  ],
+  utilities_manager: [
+    'branch:read',
+    'diesel:read',
+    'diesel:write',
+    'electricity:read',
+    'electricity:write',
+    'reports:ops:read',
   ],
 };
 
@@ -100,8 +211,14 @@ export const ROLE_TO_DEPARTMENT_KEY: Partial<Record<StaffRole, DepartmentKey>> =
   housekeeping: 'housekeeping',
   accounts: 'accounts',
   kitchen: 'kitchen',
+  kitchen_manager: 'kitchen',
+  waiter: 'food_and_beverage',
   procurement: 'procurement',
+  store_manager: 'procurement',
   food_and_beverage: 'food_and_beverage',
+  maintenance_supervisor: 'maintenance',
+  maintenance_technician: 'maintenance',
+  utilities_manager: 'maintenance',
 };
 
 export const ROLE_LABELS: Record<StaffRole, string> = {
@@ -111,9 +228,15 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
   front_desk: 'Front Desk / Reception',
   housekeeping: 'Housekeeping & Laundry',
   accounts: 'Accounts & Finance',
-  kitchen: 'Kitchen',
+  kitchen: 'Kitchen Staff',
+  kitchen_manager: 'Kitchen Manager',
+  waiter: 'Waiter / Service Staff',
   procurement: 'Procurement & Store',
+  store_manager: 'Store Manager',
   food_and_beverage: 'Food & Beverages',
+  maintenance_supervisor: 'Maintenance Supervisor',
+  maintenance_technician: 'Maintenance Technician',
+  utilities_manager: 'Utilities Manager',
 };
 
 export function isCorporateRole(role: StaffRole): boolean {
@@ -148,8 +271,14 @@ export function canInviteRole(inviterRole: StaffRole, targetRole: StaffRole): bo
       'housekeeping',
       'accounts',
       'kitchen',
+      'kitchen_manager',
+      'waiter',
       'procurement',
+      'store_manager',
       'food_and_beverage',
+      'maintenance_supervisor',
+      'maintenance_technician',
+      'utilities_manager',
     ];
     return allowedTargets.includes(targetRole);
   }
@@ -174,9 +303,18 @@ export function getDashboardRouteForRole(role: StaffRole | null | undefined): st
     case 'accounts':
       return '/dashboard/accounts';
     case 'kitchen':
-    case 'procurement':
+    case 'kitchen_manager':
+    case 'waiter':
     case 'food_and_beverage':
       return '/dashboard/kitchen';
+    case 'procurement':
+    case 'store_manager':
+      return '/dashboard/store';
+    case 'maintenance_supervisor':
+    case 'maintenance_technician':
+      return '/dashboard/maintenance';
+    case 'utilities_manager':
+      return '/dashboard/diesel';
     default:
       return '/';
   }

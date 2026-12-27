@@ -11,6 +11,7 @@ export const DEPARTMENT_KEYS = [
   'housekeeping',
   'maintenance',
   'accounts',
+  'utilities',
 ] as const;
 
 export type DepartmentKey = (typeof DEPARTMENT_KEYS)[number];
@@ -23,8 +24,14 @@ export const STAFF_ROLES = [
   'housekeeping',
   'accounts',
   'kitchen',
+  'kitchen_manager',
+  'waiter',
   'procurement',
+  'store_manager',
   'food_and_beverage',
+  'maintenance_supervisor',
+  'maintenance_technician',
+  'utilities_manager',
 ] as const;
 
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -37,8 +44,14 @@ export const BRANCH_ROLES: readonly StaffRole[] = [
   'housekeeping',
   'accounts',
   'kitchen',
+  'kitchen_manager',
+  'waiter',
   'procurement',
+  'store_manager',
   'food_and_beverage',
+  'maintenance_supervisor',
+  'maintenance_technician',
+  'utilities_manager',
 ] as const;
 
 export const ROOM_STATUSES = ['AVAILABLE', 'OCCUPIED', 'DIRTY', 'MAINTENANCE'] as const;
@@ -254,5 +267,24 @@ export type Permission =
   | 'accounts:read'
   | 'accounts:export'
   | 'kitchen:read'
+  | 'kitchen:orders:create'
+  | 'kitchen:orders:process'
+  | 'kitchen:orders:serve'
+  | 'kitchen:recipes:write'
+  | 'kitchen:wastage:write'
+  | 'store:read'
+  | 'store:write'
+  | 'store:adjust:approve'
+  | 'maintenance:read'
+  | 'maintenance:create'
+  | 'maintenance:assign'
+  | 'maintenance:work'
+  | 'maintenance:verify'
+  | 'diesel:read'
+  | 'diesel:write'
+  | 'electricity:read'
+  | 'electricity:write'
+  | 'reports:ops:read'
+  | 'audit:read'
   | 'procurement:read'
   | 'fnb:read';
