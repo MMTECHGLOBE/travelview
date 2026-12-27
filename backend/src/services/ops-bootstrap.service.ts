@@ -384,6 +384,85 @@ async function syncGombeInventoryOnce(): Promise<void> {
   console.log(`[OpsBootstrap] Gombe Branch inventory synced cleanly: ${finalRoomCount} total rooms.`);
 }
 
+const GOMBE_TRIM_SETTING_KEY = 'gombe_presidential_trim_82_v1';
+
+/**
+ * One-time safe trim: if Gombe Presidential Suite has more than 3 rooms (e.g. 6 carried over from legacy Signature),
+ * remove excess unbooked AVAILABLE rooms (preferring newly generated PRS-* rooms) so Gombe totals exactly 82 rooms.
+ */
+async function trimGombePresidentialToExact82Once(): Promise<void> {
+  const alreadyTrimmed = await prisma.siteSetting.findUnique({
+    where: { key: GOMBE_TRIM_SETTING_KEY },
+  });
+  if (alreadyTrimmed?.value === 'done') {
+    return;
+  }
+
+  const gombe = await prisma.branch.findUnique({
+    where: { slug: 'gombe' },
+    select: { id: true },
+  });
+  if (!gombe) return;
+
+  const presCat = await prisma.roomCategory.findUnique({
+    where: {
+      branchId_slug: {
+        branchId: gombe.id,
+        slug: 'presidential-suite',
+      },
+    },
+  });
+  if (!presCat) return;
+
+  const presRooms = await prisma.room.findMany({
+    where: { branchId: gombe.id, categoryId: presCat.id },
+    include: {
+      _count: {
+        select: {
+          bookings: true,
+          housekeepingLogs: true,
+          maintenanceRequests: true,
+        },
+      },
+    },
+    orderBy: { roomNumber: 'desc' },
+  });
+
+  const excess = presRooms.length - 3;
+  if (excess > 0) {
+    // Only delete rooms that have zero bookings, zero housekeeping logs, zero maintenance requests, and are AVAILABLE
+    const removable = presRooms
+      .filter(
+        (r) =>
+          r.status === 'AVAILABLE' &&
+          r._count.bookings === 0 &&
+          r._count.housekeepingLogs === 0 &&
+          r._count.maintenanceRequests === 0
+      )
+      .slice(0, excess);
+
+    if (removable.length > 0) {
+      await prisma.room.deleteMany({
+        where: { id: { in: removable.map((r) => r.id) } },
+      });
+      console.log(
+        `[OpsBootstrap] Trimmed ${removable.length} extra Gombe Presidential Suite room(s): ${removable
+          .map((r) => r.roomNumber)
+          .join(', ')}`
+      );
+    }
+  }
+
+  await prisma.siteSetting.upsert({
+    where: { key: GOMBE_TRIM_SETTING_KEY },
+    update: { value: 'done' },
+    create: { key: GOMBE_TRIM_SETTING_KEY, value: 'done' },
+  });
+
+  const finalTotal = await prisma.room.count({ where: { branchId: gombe.id } });
+  console.log(`[OpsBootstrap] Gombe Branch verified total rooms: ${finalTotal}`);
+}
+
 async function runOpsSchemaBootstrap(): Promise<void> {
   if (!(await isOpsSchemaAlreadyReady())) {
     const candidatePaths = [
@@ -410,6 +489,7 @@ async function runOpsSchemaBootstrap(): Promise<void> {
   }
 
   await syncGombeInventoryOnce();
+  await trimGombePresidentialToExact82Once();
   bootstrapDone = true;
 }
 
