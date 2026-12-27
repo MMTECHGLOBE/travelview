@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { RequestHandler, Router } from 'express';
 import { authRouter } from './auth.routes';
 import { meRouter } from './me.routes';
 import { staffRouter } from './staff.routes';
@@ -15,18 +15,26 @@ import { maintenanceRouter } from './maintenance.routes';
 import { dieselRouter } from './diesel.routes';
 import { electricityRouter } from './electricity.routes';
 import { opsHubRouter } from './ops-hub.routes';
+import { ensureOpsSchemaReady } from '../services/ops-bootstrap.service';
 
 export const apiRouter = Router();
+
+const ensureOpsMiddleware: RequestHandler = (_req, _res, next) => {
+  ensureOpsSchemaReady()
+    .then(() => next())
+    .catch(next);
+};
 
 apiRouter.use('/health', healthRouter);
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/me', meRouter);
-apiRouter.use('/staff', staffRouter);
+apiRouter.use('/staff', ensureOpsMiddleware, staffRouter);
 apiRouter.use('/branches', branchesRouter);
 apiRouter.use('/availability', availabilityRouter);
 apiRouter.use('/bookings', bookingsRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/webhooks', webhooksRouter);
+apiRouter.use('/ops', ensureOpsMiddleware);
 apiRouter.use('/ops/store', storeRouter);
 apiRouter.use('/ops/kitchen', kitchenRouter);
 apiRouter.use('/ops/maintenance', maintenanceRouter);

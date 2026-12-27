@@ -8,6 +8,7 @@ import { apiRouter } from './routes';
 import { healthRouter } from './routes/health.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { startBookingHoldExpiryWorker } from './services/booking-expiry.worker';
+import { ensureOpsSchemaReady } from './services/ops-bootstrap.service';
 
 const app = express();
 
@@ -76,6 +77,10 @@ app.use(errorHandler);
 // 5. Background Hold-Expiry Worker & Server Lifecycle (skipped in Vercel Serverless runtime)
 if (!process.env.VERCEL) {
   const holdExpiryTimer = startBookingHoldExpiryWorker(60_000);
+
+  ensureOpsSchemaReady().catch((err) => {
+    console.error('[OpsBootstrap] Startup schema check failed (will retry on request):', err);
+  });
 
   const server = app.listen(env.PORT, () => {
     console.log('==============================================================');
