@@ -141,10 +141,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
     ctaHref: '/branches/damaturu',
     slides: [
       {
-        src: '/experience-story.jpg',
-        caption: 'Thoughtfully appointed suites with 24/7 uninterrupted power & fiber Wi-Fi',
-      },
-      {
         src: 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80',
         caption: 'Signature Apartment & Executive King Suites',
       },
@@ -222,9 +218,13 @@ export function normalizeSiteSettings(raw: unknown): SiteSettingsConfig {
   }
   const data = raw as Partial<SiteSettingsConfig>;
   const cleanedHeroImageUrl =
-    typeof data.heroImageUrl === 'string' && data.heroImageUrl.trim() !== '/hero-main.jpg'
+    typeof data.heroImageUrl === 'string' && !isLegacyHeroImage(data.heroImageUrl)
       ? data.heroImageUrl.trim()
       : '';
+  const rawSlides = Array.isArray(data.stayFeature?.slides)
+    ? data.stayFeature.slides
+    : DEFAULT_SITE_SETTINGS.stayFeature.slides;
+  const cleanedSlides = rawSlides.filter((s) => !isLegacyHeroImage(s?.src));
   return {
     ...DEFAULT_SITE_SETTINGS,
     ...data,
@@ -239,9 +239,7 @@ export function normalizeSiteSettings(raw: unknown): SiteSettingsConfig {
     stayFeature: {
       ...DEFAULT_SITE_SETTINGS.stayFeature,
       ...(data.stayFeature && typeof data.stayFeature === 'object' ? data.stayFeature : {}),
-      slides: Array.isArray(data.stayFeature?.slides)
-        ? data.stayFeature.slides
-        : DEFAULT_SITE_SETTINGS.stayFeature.slides,
+      slides: cleanedSlides,
     },
     showroomGallery: Array.isArray(data.showroomGallery)
       ? data.showroomGallery
@@ -341,6 +339,16 @@ export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;
 export type UploadBrandAssetInput = z.infer<typeof uploadBrandAssetSchema>;
 
 /**
+ * Returns true if the URL points to one of the removed legacy City Star static hero files
+ * (`/hero-main.jpg` or `/experience-story.jpg`).
+ */
+export function isLegacyHeroImage(url?: string | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  return trimmed === '/hero-main.jpg' || trimmed === '/experience-story.jpg';
+}
+
+/**
  * Returns true if the URL is a default seeded stock / placeholder image
  * (Unsplash stock photos or default static hero fallbacks) rather than a real uploaded photo.
  */
@@ -348,11 +356,7 @@ export function isStockPlaceholderImage(url?: string | null): boolean {
   if (!url) return true;
   const trimmed = url.trim();
   if (!trimmed) return true;
-  return (
-    trimmed.includes('images.unsplash.com') ||
-    trimmed === '/hero-main.jpg' ||
-    trimmed === '/experience-story.jpg'
-  );
+  return trimmed.includes('images.unsplash.com') || isLegacyHeroImage(trimmed);
 }
 
 /**
@@ -425,7 +429,7 @@ export function resolveCategoryGalleryImages(params: {
     return [branchHeroImage.trim()];
   }
 
-  const validFallbackImages = rawCatImages.filter((img) => img !== '/hero-main.jpg');
+  const validFallbackImages = rawCatImages.filter((img) => !isLegacyHeroImage(img));
   if (validFallbackImages.length > 0) {
     return validFallbackImages;
   }

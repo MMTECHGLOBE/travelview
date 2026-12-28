@@ -6,6 +6,7 @@ import {
   Branch,
   DEFAULT_SITE_SETTINGS,
   SiteSettingsConfig,
+  isLegacyHeroImage,
   normalizeSiteSettings,
 } from '@travelview/shared';
 import {
@@ -147,7 +148,7 @@ export default function WebsiteBrandCmsPage() {
       email: branch.email,
       description: branch.description || '',
       heroImage:
-        branch.heroImage && branch.heroImage.trim() !== '/hero-main.jpg'
+        branch.heroImage && !isLegacyHeroImage(branch.heroImage)
           ? branch.heroImage.trim()
           : '',
       galleryImages: Array.isArray(branch.galleryImages) ? branch.galleryImages : [],
@@ -914,7 +915,7 @@ export default function WebsiteBrandCmsPage() {
                       className="rounded-xl border border-surface-border bg-surface-canvas overflow-hidden flex flex-col"
                     >
                       <div className="relative h-36 bg-brand-navy">
-                        {tile.image && tile.image.trim() !== '/hero-main.jpg' ? (
+                        {tile.image && !isLegacyHeroImage(tile.image) ? (
                           <img
                             src={tile.image}
                             alt={tile.title || `Showcase ${idx + 1}`}
@@ -1844,12 +1845,12 @@ export default function WebsiteBrandCmsPage() {
                     <div
                       className="h-32 w-full rounded-xl bg-cover bg-center border border-surface-border bg-brand-navy flex items-center justify-center"
                       style={
-                        branchForm.heroImage && branchForm.heroImage.trim() !== '/hero-main.jpg'
+                        branchForm.heroImage && !isLegacyHeroImage(branchForm.heroImage)
                           ? { backgroundImage: `url('${branchForm.heroImage}')` }
                           : undefined
                       }
                     >
-                      {!branchForm.heroImage || branchForm.heroImage.trim() === '/hero-main.jpg' ? (
+                      {!branchForm.heroImage || isLegacyHeroImage(branchForm.heroImage) ? (
                         <span className="text-[11px] text-white/60">No photo uploaded</span>
                       ) : null}
                     </div>

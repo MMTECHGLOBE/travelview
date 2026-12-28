@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isStockPlaceholderImage } from '@travelview/shared';
+import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isLegacyHeroImage, isStockPlaceholderImage } from '@travelview/shared';
 import { BedDouble, Building2, Check, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
@@ -117,7 +117,7 @@ function BranchManagerContent() {
   useEffect(() => {
     if (activeBranch) {
       const hero = activeBranch.heroImage?.trim() || '';
-      setBranchHeroDraft(hero === '/hero-main.jpg' ? '' : hero);
+      setBranchHeroDraft(isLegacyHeroImage(hero) ? '' : hero);
     }
   }, [activeBranch]);
 
@@ -466,7 +466,7 @@ function BranchManagerContent() {
       {activeBranch && (
         <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex flex-col sm:flex-row items-start sm:items-center gap-5">
           <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden border border-surface-border bg-brand-navy flex items-center justify-center flex-shrink-0">
-            {branchHeroDraft && branchHeroDraft.trim() !== '/hero-main.jpg' ? (
+            {branchHeroDraft && !isLegacyHeroImage(branchHeroDraft) ? (
               <img
                 src={branchHeroDraft}
                 alt={activeBranch.name}

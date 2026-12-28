@@ -13,7 +13,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import { Branch } from '@travelview/shared';
+import { Branch, isLegacyHeroImage } from '@travelview/shared';
 import { fetchPublicBranches } from '@/lib/api';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { PublicFooter } from '@/components/PublicFooter';
@@ -107,7 +107,7 @@ export default function HomePage() {
   const businessEvents = settings.businessEvents;
 
   const heroImageUrl =
-    settings.heroImageUrl && settings.heroImageUrl.trim() !== '/hero-main.jpg'
+    settings.heroImageUrl && !isLegacyHeroImage(settings.heroImageUrl)
       ? settings.heroImageUrl.trim()
       : '';
 
@@ -379,7 +379,7 @@ export default function HomePage() {
 
             <div className="md:col-span-7 space-y-3">
               <div className="relative h-64 sm:h-80 overflow-hidden bg-slate-100">
-                {hydrated && activeFeatureSlide?.src && activeFeatureSlide.src !== '/hero-main.jpg' ? (
+                {hydrated && activeFeatureSlide?.src && !isLegacyHeroImage(activeFeatureSlide.src) ? (
                   <img
                     src={activeFeatureSlide.src}
                     alt={activeFeatureSlide.caption || stayFeature.heading}
@@ -511,7 +511,7 @@ export default function HomePage() {
                   className="group bg-white border border-slate-200 hover:border-[#091E32] transition overflow-hidden flex flex-col"
                 >
                   <div className="relative h-64 overflow-hidden bg-[#091E32]">
-                    {branch.heroImage && branch.heroImage.trim() !== '/hero-main.jpg' ? (
+                    {branch.heroImage && !isLegacyHeroImage(branch.heroImage) ? (
                       <img
                         src={branch.heroImage}
                         alt={branch.name}

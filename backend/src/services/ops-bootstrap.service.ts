@@ -244,7 +244,12 @@ async function syncGombeInventoryOnce(): Promise<void> {
   }
 
   // 2. Upsert the 6 official Gombe categories
-  const defaultImg = gombe.heroImage || '/experience-story.jpg';
+  const defaultImg =
+    gombe.heroImage &&
+    gombe.heroImage !== '/hero-main.jpg' &&
+    gombe.heroImage !== '/experience-story.jpg'
+      ? gombe.heroImage
+      : null;
   const catBySlug = new Map<string, string>();
   for (const spec of GOMBE_TARGET_CATEGORIES) {
     const cat = await prisma.roomCategory.upsert({
@@ -270,7 +275,7 @@ async function syncGombeInventoryOnce(): Promise<void> {
         basePricePerNight: spec.basePricePerNight,
         maxGuests: spec.maxGuests,
         amenities: spec.amenities,
-        images: [defaultImg],
+        images: defaultImg ? [defaultImg] : [],
         isActive: true,
       },
     });

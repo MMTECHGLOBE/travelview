@@ -4,7 +4,7 @@
  * - Stale-while-revalidate for static Next.js assets & brand icons.
  */
 
-const CACHE_VERSION = 'travelview-static-v2';
+const CACHE_VERSION = 'travelview-static-v3';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,

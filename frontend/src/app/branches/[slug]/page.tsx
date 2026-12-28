@@ -12,7 +12,7 @@ import {
   Phone,
   Users,
 } from 'lucide-react';
-import { Branch, resolveCategoryGalleryImages } from '@travelview/shared';
+import { Branch, isLegacyHeroImage, resolveCategoryGalleryImages } from '@travelview/shared';
 import { AvailableCategoryItem, fetchAvailability, fetchBranchBySlug } from '@/lib/api';
 import { formatNaira } from '@/lib/utils';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
@@ -61,7 +61,7 @@ function BranchDetailContent() {
   }, [slug, loadBranchAndAvailability]);
 
   const branchHeroUrl =
-    branch?.heroImage && branch.heroImage.trim() !== '/hero-main.jpg'
+    branch?.heroImage && !isLegacyHeroImage(branch.heroImage)
       ? branch.heroImage.trim()
       : '';
 
