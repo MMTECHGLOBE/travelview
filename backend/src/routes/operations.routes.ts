@@ -199,6 +199,69 @@ opsRouter.post(
   }
 );
 
+const WEBSITE_CMS_KEY = 'travelview_website_cms';
+
+async function syncCategoryToWebsiteCms(params: {
+  branchSlug: string;
+  categorySlug: string;
+  mode: 'update' | 'remove';
+  name?: string;
+  basePricePerNight?: number;
+  primaryImage?: string | null;
+}): Promise<void> {
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { key: WEBSITE_CMS_KEY } });
+    const cms = normalizeSiteSettings(row?.value);
+    const branchKey = params.branchSlug.toLowerCase();
+    const catKey = params.categorySlug.toLowerCase();
+    let changed = false;
+
+    const updatedShowcase =
+      params.mode === 'remove'
+        ? cms.editorialShowcase.filter((tile) => {
+            const parsed = parseCategoryHref(tile.href);
+            const matches =
+              parsed && parsed.branchSlug === branchKey && parsed.categorySlug === catKey;
+            if (matches) changed = true;
+            return !matches;
+          })
+        : cms.editorialShowcase.map((tile) => {
+            const parsed = parseCategoryHref(tile.href);
+            if (!parsed || parsed.branchSlug !== branchKey || parsed.categorySlug !== catKey) {
+              return tile;
+            }
+            changed = true;
+            const formattedPrice =
+              typeof params.basePricePerNight === 'number'
+                ? `₦${Math.round(params.basePricePerNight).toLocaleString('en-NG')} / night`
+                : tile.subtitle;
+            return {
+              ...tile,
+              ...(params.name ? { title: params.name } : {}),
+              subtitle: formattedPrice,
+              ...(params.primaryImage ? { image: params.primaryImage } : {}),
+            };
+          });
+
+    if (changed) {
+      await prisma.siteSetting.upsert({
+        where: { key: WEBSITE_CMS_KEY },
+        update: {
+          value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
+          updatedBy: null,
+        },
+        create: {
+          key: WEBSITE_CMS_KEY,
+          value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
+          updatedBy: null,
+        },
+      });
+    }
+  } catch (syncErr) {
+    console.warn('[Ops:Category] Failed to sync category to homepage CMS:', syncErr);
+  }
+}
+
 opsRouter.patch(
   '/categories/:id',
   requireRole('super_admin', 'branch_manager'),
@@ -242,45 +305,24 @@ opsRouter.patch(
         },
       });
 
-      // Bidirectional sync: mirror the category's primary uploaded photo onto any matching
-      // Homepage Showroom Featured Grid card so the exact same image appears everywhere.
-      const primaryUploaded = updated.images.find((u) => !isStockPlaceholderImage(u));
-      if (primaryUploaded) {
-        try {
-          const WEBSITE_CMS_KEY = 'travelview_website_cms';
-          const row = await prisma.siteSetting.findUnique({ where: { key: WEBSITE_CMS_KEY } });
-          const cms = normalizeSiteSettings(row?.value);
-          let changed = false;
-          const updatedShowcase = cms.editorialShowcase.map((tile) => {
-            const parsed = parseCategoryHref(tile.href);
-            if (
-              parsed &&
-              parsed.branchSlug === existing.branch.slug.toLowerCase() &&
-              parsed.categorySlug === existing.slug.toLowerCase()
-            ) {
-              changed = true;
-              return { ...tile, image: primaryUploaded };
-            }
-            return tile;
-          });
-
-          if (changed) {
-            await prisma.siteSetting.upsert({
-              where: { key: WEBSITE_CMS_KEY },
-              update: {
-                value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
-                updatedBy: null,
-              },
-              create: {
-                key: WEBSITE_CMS_KEY,
-                value: { ...cms, editorialShowcase: updatedShowcase } as unknown as object,
-                updatedBy: null,
-              },
-            });
-          }
-        } catch (syncErr) {
-          console.warn('[Ops:Category] Failed to sync primary photo to homepage CMS:', syncErr);
-        }
+      // Bidirectional sync: keep Homepage Showroom Featured Grid in sync with category
+      // name, price, primary photo, and visibility (removed when deactivated).
+      const primaryUploaded = updated.images.find((u) => !isStockPlaceholderImage(u)) ?? null;
+      if (!updated.isActive) {
+        await syncCategoryToWebsiteCms({
+          branchSlug: existing.branch.slug,
+          categorySlug: existing.slug,
+          mode: 'remove',
+        });
+      } else {
+        await syncCategoryToWebsiteCms({
+          branchSlug: existing.branch.slug,
+          categorySlug: existing.slug,
+          mode: 'update',
+          name: updated.name,
+          basePricePerNight: Number(updated.basePricePerNight),
+          primaryImage: primaryUploaded,
+        });
       }
 
       res.json(
@@ -309,6 +351,7 @@ opsRouter.delete(
       const category = await prisma.roomCategory.findUnique({
         where: { id: req.params.id },
         include: {
+          branch: { select: { slug: true } },
           rooms: { select: { id: true, status: true } },
           _count: { select: { bookings: true } },
         },
@@ -336,7 +379,8 @@ opsRouter.delete(
 
       if (category._count.bookings > 0) {
         throw new ConflictError(
-          `Cannot delete "${category.name}" because historical bookings reference it. Deactivate it instead.`
+          `Cannot permanently delete "${category.name}" because ${category._count.bookings} past booking(s) reference it. Hide it from the website instead so booking history stays intact.`,
+          'CATEGORY_HAS_HISTORY'
         );
       }
 
@@ -353,6 +397,12 @@ opsRouter.delete(
           beforeData: { name: category.name, slug: category.slug, roomCount: category.rooms.length },
           staff,
         });
+      });
+
+      await syncCategoryToWebsiteCms({
+        branchSlug: category.branch.slug,
+        categorySlug: category.slug,
+        mode: 'remove',
       });
 
       res.json(successResponse({ deleted: true, id: category.id, name: category.name }));

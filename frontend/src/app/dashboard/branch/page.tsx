@@ -171,10 +171,11 @@ function BranchManagerContent() {
   // Super Admin delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState<
     | { kind: 'room'; id: string; label: string; categoryName: string }
-    | { kind: 'category'; id: string; label: string; roomCount: number }
+    | { kind: 'category'; id: string; label: string; roomCount: number; isActive: boolean }
     | null
   >(null);
   const [deletingTarget, setDeletingTarget] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadBranchWorkspace = useCallback(async () => {
     if (!selectedBranchId) return;
@@ -306,7 +307,7 @@ function BranchManagerContent() {
       });
       setFeedback({ type: 'ok', text: `Updated ${editCatName.trim()} (${formatNaira(rate)}/night).` });
       setEditCatId(null);
-      await loadBranchWorkspace();
+      await Promise.all([loadBranchWorkspace(), refreshSettings()]);
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Update failed.' });
     } finally {
@@ -381,9 +382,38 @@ function BranchManagerContent() {
     }
   };
 
+  const handleToggleCategoryActive = async (cat: { id: string; name: string; isActive: boolean }) => {
+    if (!isSuperAdmin) return;
+    setDeletingTarget(true);
+    setDeleteError(null);
+    setFeedback(null);
+    const nextActive = !cat.isActive;
+    try {
+      await updateOpsCategory(cat.id, {
+        branchId: selectedBranchId,
+        isActive: nextActive,
+      });
+      setDeleteTarget(null);
+      setFeedback({
+        type: 'ok',
+        text: nextActive
+          ? `"${cat.name}" is now visible on the website and app.`
+          : `"${cat.name}" has been hidden from the website and app (past bookings preserved).`,
+      });
+      await Promise.all([loadBranchWorkspace(), refreshSettings()]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to update room type visibility.';
+      setDeleteError(msg);
+      setFeedback({ type: 'err', text: msg });
+    } finally {
+      setDeletingTarget(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !isSuperAdmin) return;
     setDeletingTarget(true);
+    setDeleteError(null);
     setFeedback(null);
     try {
       if (deleteTarget.kind === 'room') {
@@ -391,16 +421,15 @@ function BranchManagerContent() {
         setFeedback({ type: 'ok', text: `Deleted ${deleteTarget.label}.` });
       } else {
         await deleteOpsCategory(deleteTarget.id);
-        setFeedback({ type: 'ok', text: `Deleted room type "${deleteTarget.label}".` });
+        setFeedback({ type: 'ok', text: `Deleted room type "${deleteTarget.label}" from the website and app.` });
         if (roomCategoryId === deleteTarget.id) setRoomCategoryId('');
       }
       setDeleteTarget(null);
-      await loadBranchWorkspace();
+      await Promise.all([loadBranchWorkspace(), refreshSettings()]);
     } catch (err) {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Delete failed.',
-      });
+      const msg = err instanceof Error ? err.message : 'Delete failed.';
+      setDeleteError(msg);
+      setFeedback({ type: 'err', text: msg });
     } finally {
       setDeletingTarget(false);
     }
@@ -640,7 +669,14 @@ function BranchManagerContent() {
           <div key={cat.id} className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-3">
               <div>
-                <h3 className="font-bold text-sm text-ink-primary">{cat.name}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold text-sm text-ink-primary">{cat.name}</h3>
+                  {!cat.isActive && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold uppercase tracking-wider">
+                      Hidden
+                    </span>
+                  )}
+                </div>
                 <div className="text-xs text-ink-muted">
                   {formatNaira(cat.basePricePerNight)} / night • Max {cat.maxGuests} guests • {cat.rooms.length} rooms
                 </div>
@@ -662,21 +698,37 @@ function BranchManagerContent() {
                   Edit Price &amp; Name
                 </button>
                 {isSuperAdmin && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteTarget({
-                        kind: 'category',
-                        id: cat.id,
-                        label: cat.name,
-                        roomCount: cat.rooms.length,
-                      })
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 transition"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      disabled={deletingTarget}
+                      onClick={() => handleToggleCategoryActive(cat)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                        cat.isActive
+                          ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
+                          : 'border-brand-action/40 text-brand-action hover:bg-brand-action-subtle'
+                      }`}
+                    >
+                      {cat.isActive ? 'Hide' : 'Restore'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget({
+                          kind: 'category',
+                          id: cat.id,
+                          label: cat.name,
+                          roomCount: cat.rooms.length,
+                          isActive: cat.isActive,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -902,14 +954,15 @@ function BranchManagerContent() {
                           type="button"
                           aria-label={`Delete Room ${room.roomNumber}`}
                           title={`Delete Room ${room.roomNumber}`}
-                          onClick={() =>
+                          onClick={() => {
+                            setDeleteError(null);
                             setDeleteTarget({
                               kind: 'room',
                               id: room.id,
                               label: `Room ${room.roomNumber}`,
                               categoryName: cat.name,
-                            })
-                          }
+                            });
+                          }}
                           className="p-1 rounded-lg bg-surface-card border border-red-200 text-red-600 hover:bg-red-50 transition"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -999,18 +1052,42 @@ function BranchManagerContent() {
               <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
                 {deleteTarget.kind === 'room'
                   ? `This will permanently remove ${deleteTarget.label} from ${deleteTarget.categoryName}. Rooms with active bookings or guests inside cannot be deleted.`
-                  : `This will permanently delete "${deleteTarget.label}" and its ${deleteTarget.roomCount} room(s). Categories with active or historical bookings cannot be deleted.`}
+                  : `This will permanently delete "${deleteTarget.label}" and its ${deleteTarget.roomCount} room(s) from the dashboard, website, and app. If past bookings reference it, hide it from the website instead.`}
               </p>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-1">
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 disabled={deletingTarget}
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteTarget(null);
+                }}
                 className="px-4 py-2 rounded-xl border border-surface-border text-xs font-semibold text-ink-muted hover:text-ink-primary"
               >
                 Cancel
               </button>
+              {deleteTarget.kind === 'category' && deleteTarget.isActive && (
+                <button
+                  type="button"
+                  disabled={deletingTarget}
+                  onClick={() =>
+                    handleToggleCategoryActive({
+                      id: deleteTarget.id,
+                      name: deleteTarget.label,
+                      isActive: deleteTarget.isActive,
+                    })
+                  }
+                  className="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100 disabled:opacity-50"
+                >
+                  Hide from Website
+                </button>
+              )}
               <button
                 type="button"
                 disabled={deletingTarget}
