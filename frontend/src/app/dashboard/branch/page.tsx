@@ -10,6 +10,8 @@ import { useSiteSettings } from '@/context/SiteSettingsContext';
 import {
   createOpsCategory,
   createOpsRoom,
+  deleteOpsCategory,
+  deleteOpsRoom,
   fetchOpsCategories,
   fetchPublicBranches,
   fetchStaffList,
@@ -114,7 +116,8 @@ function BranchManagerContent() {
 
   useEffect(() => {
     if (activeBranch) {
-      setBranchHeroDraft(activeBranch.heroImage || '/hero-main.jpg');
+      const hero = activeBranch.heroImage?.trim() || '';
+      setBranchHeroDraft(hero === '/hero-main.jpg' ? '' : hero);
     }
   }, [activeBranch]);
 
@@ -164,6 +167,14 @@ function BranchManagerContent() {
   const [maintRoom, setMaintRoom] = useState<OpsCategoryWithRooms['rooms'][number] | null>(null);
   const [maintReason, setMaintReason] = useState('AC / Plumbing service');
   const [savingMaint, setSavingMaint] = useState(false);
+
+  // Super Admin delete confirmation modal state
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: 'room'; id: string; label: string; categoryName: string }
+    | { kind: 'category'; id: string; label: string; roomCount: number }
+    | null
+  >(null);
+  const [deletingTarget, setDeletingTarget] = useState(false);
 
   const loadBranchWorkspace = useCallback(async () => {
     if (!selectedBranchId) return;
@@ -370,6 +381,31 @@ function BranchManagerContent() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !isSuperAdmin) return;
+    setDeletingTarget(true);
+    setFeedback(null);
+    try {
+      if (deleteTarget.kind === 'room') {
+        await deleteOpsRoom(deleteTarget.id);
+        setFeedback({ type: 'ok', text: `Deleted ${deleteTarget.label}.` });
+      } else {
+        await deleteOpsCategory(deleteTarget.id);
+        setFeedback({ type: 'ok', text: `Deleted room type "${deleteTarget.label}".` });
+        if (roomCategoryId === deleteTarget.id) setRoomCategoryId('');
+      }
+      setDeleteTarget(null);
+      await loadBranchWorkspace();
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Delete failed.',
+      });
+    } finally {
+      setDeletingTarget(false);
+    }
+  };
+
   const handleInviteStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
@@ -429,12 +465,16 @@ function BranchManagerContent() {
       {/* Branch Property Cover Photo (Homepage & Branch Hero) */}
       {activeBranch && (
         <section className="bg-surface-card rounded-2xl border border-surface-border p-6 shadow-luxury flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden border border-surface-border bg-surface-canvas flex-shrink-0">
-            <img
-              src={branchHeroDraft || '/hero-main.jpg'}
-              alt={activeBranch.name}
-              className="w-full h-full object-cover"
-            />
+          <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden border border-surface-border bg-brand-navy flex items-center justify-center flex-shrink-0">
+            {branchHeroDraft && branchHeroDraft.trim() !== '/hero-main.jpg' ? (
+              <img
+                src={branchHeroDraft}
+                alt={activeBranch.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-[11px] text-white/60 text-center px-2">No photo uploaded</span>
+            )}
           </div>
           <div className="flex-1 w-full space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -591,6 +631,11 @@ function BranchManagerContent() {
 
       {/* Room Categories & Physical Room Maintenance Grid */}
       <section className="space-y-4">
+        {!isSuperAdmin && (
+          <div className="text-[11px] text-ink-muted px-1">
+            You can add rooms, edit prices, and upload photos. Only Super Admin can delete rooms or room types.
+          </div>
+        )}
         {categories.map((cat) => (
           <div key={cat.id} className="bg-surface-card rounded-2xl border border-surface-border p-5 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-3">
@@ -600,7 +645,7 @@ function BranchManagerContent() {
                   {formatNaira(cat.basePricePerNight)} / night • Max {cat.maxGuests} guests • {cat.rooms.length} rooms
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => openPhotoManager(cat)}
@@ -616,6 +661,23 @@ function BranchManagerContent() {
                 >
                   Edit Price &amp; Name
                 </button>
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteTarget({
+                        kind: 'category',
+                        id: cat.id,
+                        label: cat.name,
+                        roomCount: cat.rooms.length,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -826,14 +888,34 @@ function BranchManagerContent() {
                     </div>
                   </div>
                   {room.status !== 'OCCUPIED' && (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleMaintenance(room)}
-                      className="inline-flex items-center justify-center gap-1 py-1 rounded-lg bg-surface-card border border-surface-border text-[10px] font-semibold text-ink-primary hover:border-brand-action hover:text-brand-action transition"
-                    >
-                      <Wrench className="w-3 h-3" />
-                      {room.status === 'MAINTENANCE' ? 'Make Ready' : 'Repair'}
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleMaintenance(room)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 py-1 rounded-lg bg-surface-card border border-surface-border text-[10px] font-semibold text-ink-primary hover:border-brand-action hover:text-brand-action transition"
+                      >
+                        <Wrench className="w-3 h-3" />
+                        {room.status === 'MAINTENANCE' ? 'Make Ready' : 'Repair'}
+                      </button>
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          aria-label={`Delete Room ${room.roomNumber}`}
+                          title={`Delete Room ${room.roomNumber}`}
+                          onClick={() =>
+                            setDeleteTarget({
+                              kind: 'room',
+                              id: room.id,
+                              label: `Room ${room.roomNumber}`,
+                              categoryName: cat.name,
+                            })
+                          }
+                          className="p-1 rounded-lg bg-surface-card border border-red-200 text-red-600 hover:bg-red-50 transition"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}
@@ -906,6 +988,46 @@ function BranchManagerContent() {
           ))}
         </div>
       </section>
+
+      {deleteTarget && isSuperAdmin && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-surface-card border border-surface-border rounded-2xl p-6 shadow-2xl space-y-4">
+            <div>
+              <h3 className="font-serif text-lg font-bold text-ink-primary">
+                Delete {deleteTarget.kind === 'room' ? deleteTarget.label : `Room Type "${deleteTarget.label}"`}?
+              </h3>
+              <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
+                {deleteTarget.kind === 'room'
+                  ? `This will permanently remove ${deleteTarget.label} from ${deleteTarget.categoryName}. Rooms with active bookings or guests inside cannot be deleted.`
+                  : `This will permanently delete "${deleteTarget.label}" and its ${deleteTarget.roomCount} room(s). Categories with active or historical bookings cannot be deleted.`}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingTarget}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-surface-border text-xs font-semibold text-ink-muted hover:text-ink-primary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingTarget}
+                onClick={handleConfirmDelete}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-50"
+              >
+                {deletingTarget ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
+                <span>Confirm Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {maintRoom && (
         <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">

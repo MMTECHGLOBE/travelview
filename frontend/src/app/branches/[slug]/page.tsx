@@ -60,6 +60,11 @@ function BranchDetailContent() {
     if (slug) loadBranchAndAvailability();
   }, [slug, loadBranchAndAvailability]);
 
+  const branchHeroUrl =
+    branch?.heroImage && branch.heroImage.trim() !== '/hero-main.jpg'
+      ? branch.heroImage.trim()
+      : '';
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#1A1F24]">
       <PublicNavbar />
@@ -67,8 +72,8 @@ function BranchDetailContent() {
       {/* Full-Width Branch Editorial Hero */}
       <section className="relative bg-[#091E32] text-white">
         <div
-          className="h-64 sm:h-80 bg-cover bg-center relative"
-          style={{ backgroundImage: `url('${branch?.heroImage || '/hero-main.jpg'}')` }}
+          className="h-64 sm:h-80 bg-cover bg-center relative transition-all duration-300"
+          style={branchHeroUrl ? { backgroundImage: `url('${branchHeroUrl}')` } : undefined}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
           <div className="relative max-w-6xl mx-auto h-full px-4 sm:px-6 flex flex-col justify-end pb-8">
@@ -179,13 +184,15 @@ function BranchDetailContent() {
                   <div>
                     <Link
                       href={`/branches/${slug}/rooms/${cat.slug}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`}
-                      className="block h-56 overflow-hidden relative bg-stone-100"
+                      className="block h-56 overflow-hidden relative bg-[#091E32]"
                     >
-                      <img
-                        src={coverImage}
-                        alt={cat.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
-                      />
+                      {coverImage ? (
+                        <img
+                          src={coverImage}
+                          alt={cat.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                        />
+                      ) : null}
                       <span
                         className={`absolute top-3 right-3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${
                           cat.isAvailable

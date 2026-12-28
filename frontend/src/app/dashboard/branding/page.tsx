@@ -146,7 +146,10 @@ export default function WebsiteBrandCmsPage() {
       phone: branch.phone,
       email: branch.email,
       description: branch.description || '',
-      heroImage: branch.heroImage || '/hero-main.jpg',
+      heroImage:
+        branch.heroImage && branch.heroImage.trim() !== '/hero-main.jpg'
+          ? branch.heroImage.trim()
+          : '',
       galleryImages: Array.isArray(branch.galleryImages) ? branch.galleryImages : [],
     });
   };
@@ -790,9 +793,9 @@ export default function WebsiteBrandCmsPage() {
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
-                      required
                       value={form.heroImageUrl}
                       onChange={(e) => setForm({ ...form, heroImageUrl: e.target.value })}
+                      placeholder="Upload a banner photo or paste a URL"
                       className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-xs text-ink-primary focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25 transition"
                     />
                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover transition">
@@ -887,7 +890,7 @@ export default function WebsiteBrandCmsPage() {
                             title: 'New Showcase',
                             subtitle: 'Explore at Travel View',
                             href: '/branches/damaturu',
-                            image: '/hero-main.jpg',
+                            image: '',
                           },
                         ],
                       }))
@@ -910,12 +913,18 @@ export default function WebsiteBrandCmsPage() {
                       key={idx}
                       className="rounded-xl border border-surface-border bg-surface-canvas overflow-hidden flex flex-col"
                     >
-                      <div className="relative h-36 bg-slate-200">
-                        <img
-                          src={tile.image || '/hero-main.jpg'}
-                          alt={tile.title || `Showcase ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
+                      <div className="relative h-36 bg-brand-navy">
+                        {tile.image && tile.image.trim() !== '/hero-main.jpg' ? (
+                          <img
+                            src={tile.image}
+                            alt={tile.title || `Showcase ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-white/60 text-xs">
+                            No photo uploaded
+                          </div>
+                        )}
                         <div className="absolute top-2 right-2 flex items-center gap-1.5">
                           <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/70 text-white text-[11px] font-bold hover:bg-black/85 transition">
                             {uploading === `editorial-${idx}` ? (
@@ -1833,18 +1842,24 @@ export default function WebsiteBrandCmsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                   <div className="md:col-span-4">
                     <div
-                      className="h-32 w-full rounded-xl bg-cover bg-center border border-surface-border bg-surface-canvas"
-                      style={{
-                        backgroundImage: `url('${branchForm.heroImage || '/hero-main.jpg'}')`,
-                      }}
-                    />
+                      className="h-32 w-full rounded-xl bg-cover bg-center border border-surface-border bg-brand-navy flex items-center justify-center"
+                      style={
+                        branchForm.heroImage && branchForm.heroImage.trim() !== '/hero-main.jpg'
+                          ? { backgroundImage: `url('${branchForm.heroImage}')` }
+                          : undefined
+                      }
+                    >
+                      {!branchForm.heroImage || branchForm.heroImage.trim() === '/hero-main.jpg' ? (
+                        <span className="text-[11px] text-white/60">No photo uploaded</span>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="md:col-span-8 space-y-2.5">
                     <input
                       type="text"
                       value={branchForm.heroImage}
                       onChange={(e) => setBranchForm({ ...branchForm, heroImage: e.target.value })}
-                      placeholder="https://... or /hero-main.jpg"
+                      placeholder="Upload a branch photo or paste https://..."
                       className={FIELD_XS_CLASS}
                     />
                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-action text-ink-inverse text-xs font-bold hover:bg-brand-action-hover transition">

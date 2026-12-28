@@ -25,7 +25,7 @@ import { enumerateStayNights, generateBookingRef } from '../services/availabilit
 import { createOpsNotification, recordAuditLog } from '../services/ops-audit.service';
 import { generateMaintenanceNumber } from './maintenance.routes';
 import { successResponse } from '../utils/api-response';
-import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors';
 
 export const opsRouter = Router();
 
@@ -215,6 +215,10 @@ opsRouter.patch(
         throw new NotFoundError('Room category not found in your branch.');
       }
 
+      if (req.body.isActive === false && req.staff?.role !== 'super_admin') {
+        throw new ForbiddenError('Only Super Admin can deactivate or remove a room category.');
+      }
+
       let nextImages: string[] | undefined = req.body.images;
       if (Array.isArray(nextImages)) {
         const trimmed = nextImages.map((u: string) => u.trim()).filter(Boolean);
@@ -291,6 +295,73 @@ opsRouter.patch(
   }
 );
 
+/**
+ * Super Admin ONLY: Permanently deletes a room category if it has no bookings or occupied rooms.
+ * Branch managers can add rooms/categories, but cannot delete them.
+ */
+opsRouter.delete(
+  '/categories/:id',
+  requireRole('super_admin'),
+  validateRequest({ params: idParamSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const staff = req.staff!;
+      const category = await prisma.roomCategory.findUnique({
+        where: { id: req.params.id },
+        include: {
+          rooms: { select: { id: true, status: true } },
+          _count: { select: { bookings: true } },
+        },
+      });
+      if (!category) throw new NotFoundError('Room category not found.');
+
+      const hasOccupiedRoom = category.rooms.some((r) => r.status === 'OCCUPIED');
+      if (hasOccupiedRoom) {
+        throw new ConflictError(
+          'Cannot delete a room category while one of its rooms is currently occupied.'
+        );
+      }
+
+      const activeBookings = await prisma.booking.count({
+        where: {
+          categoryId: category.id,
+          bookingStatus: { in: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN'] },
+        },
+      });
+      if (activeBookings > 0) {
+        throw new ConflictError(
+          `Cannot delete "${category.name}" because it has ${activeBookings} active booking(s).`
+        );
+      }
+
+      if (category._count.bookings > 0) {
+        throw new ConflictError(
+          `Cannot delete "${category.name}" because historical bookings reference it. Deactivate it instead.`
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.room.deleteMany({ where: { categoryId: category.id } });
+        await tx.roomCategory.delete({ where: { id: category.id } });
+        await recordAuditLog(tx, {
+          branchId: category.branchId,
+          module: 'ROOMS',
+          action: 'CATEGORY_DELETED',
+          entityType: 'RoomCategory',
+          entityId: category.id,
+          summary: `Deleted room category "${category.name}" (${category.rooms.length} room(s) removed)`,
+          beforeData: { name: category.name, slug: category.slug, roomCount: category.rooms.length },
+          staff,
+        });
+      });
+
+      res.json(successResponse({ deleted: true, id: category.id, name: category.name }));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 opsRouter.post(
   '/rooms',
   requireRole('super_admin', 'branch_manager'),
@@ -322,6 +393,67 @@ opsRouter.post(
       });
 
       res.status(201).json(successResponse(room));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/**
+ * Super Admin ONLY: Permanently deletes a physical room if it is not occupied or linked to active bookings.
+ * Branch managers can add rooms, but cannot delete them.
+ */
+opsRouter.delete(
+  '/rooms/:id',
+  requireRole('super_admin'),
+  validateRequest({ params: idParamSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const staff = req.staff!;
+      const room = await prisma.room.findUnique({
+        where: { id: req.params.id },
+        include: { category: { select: { name: true } } },
+      });
+      if (!room) throw new NotFoundError('Physical room not found.');
+
+      if (room.status === 'OCCUPIED') {
+        throw new ConflictError(
+          `Cannot delete Room ${room.roomNumber} while a guest is currently checked in.`
+        );
+      }
+
+      const activeBookings = await prisma.booking.count({
+        where: {
+          assignedRoomId: room.id,
+          bookingStatus: { in: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN'] },
+        },
+      });
+      if (activeBookings > 0) {
+        throw new ConflictError(
+          `Cannot delete Room ${room.roomNumber} because it is assigned to ${activeBookings} active booking(s).`
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.room.delete({ where: { id: room.id } });
+        await recordAuditLog(tx, {
+          branchId: room.branchId,
+          module: 'ROOMS',
+          action: 'ROOM_DELETED',
+          entityType: 'Room',
+          entityId: room.id,
+          summary: `Deleted Room ${room.roomNumber} from "${room.category.name}"`,
+          beforeData: {
+            roomNumber: room.roomNumber,
+            floor: room.floor,
+            categoryId: room.categoryId,
+            categoryName: room.category.name,
+          },
+          staff,
+        });
+      });
+
+      res.json(successResponse({ deleted: true, id: room.id, roomNumber: room.roomNumber }));
     } catch (err) {
       next(err);
     }

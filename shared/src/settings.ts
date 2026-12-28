@@ -80,7 +80,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
   heroHeadline: 'Luxury Hospitality, Built for Effortless Stays.',
   heroSubheadline:
     'Select your destination branch and dates to view live room category availability with instant online confirmation or pay-at-hotel flexibility.',
-  heroImageUrl: '/hero-main.jpg',
+  heroImageUrl: '',
   heroCtaText: 'Check Availability',
   branchesEyebrow: 'Our Locations',
   branchesHeading: 'Explore Travel View Hotel Properties',
@@ -140,10 +140,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
     ctaText: 'Know More',
     ctaHref: '/branches/damaturu',
     slides: [
-      {
-        src: '/hero-main.jpg',
-        caption: 'Serene courtyard & poolside relaxation at Travel View Hotels',
-      },
       {
         src: '/experience-story.jpg',
         caption: 'Thoughtfully appointed suites with 24/7 uninterrupted power & fiber Wi-Fi',
@@ -225,9 +221,14 @@ export function normalizeSiteSettings(raw: unknown): SiteSettingsConfig {
     };
   }
   const data = raw as Partial<SiteSettingsConfig>;
+  const cleanedHeroImageUrl =
+    typeof data.heroImageUrl === 'string' && data.heroImageUrl.trim() !== '/hero-main.jpg'
+      ? data.heroImageUrl.trim()
+      : '';
   return {
     ...DEFAULT_SITE_SETTINGS,
     ...data,
+    heroImageUrl: cleanedHeroImageUrl,
     highlights:
       Array.isArray(data.highlights) && data.highlights.length > 0
         ? data.highlights
@@ -307,7 +308,7 @@ export const siteSettingsSchema = z.object({
   heroBadge: z.string().min(1).max(160),
   heroHeadline: z.string().min(3).max(200),
   heroSubheadline: z.string().min(3).max(600),
-  heroImageUrl: z.string().min(1),
+  heroImageUrl: z.string(),
   heroCtaText: z.string().min(2).max(60),
   branchesEyebrow: z.string().min(1).max(80),
   branchesHeading: z.string().min(2).max(160),
@@ -375,7 +376,7 @@ export function parseCategoryHref(
  * Resolves the canonical gallery image list for a room category across all pages:
  * - Once real (non-stock) photos exist on the category or its matching homepage showcase tile,
  *   ONLY real uploaded photos are returned (never mixed with Unsplash stock placeholders).
- * - Falls back to the branch's real uploaded cover photo (if any), then raw images, then '/hero-main.jpg'.
+ * - Falls back to the branch's real uploaded cover photo (if any), then non-deleted raw images, or [].
  */
 export function resolveCategoryGalleryImages(params: {
   branchSlug: string;
@@ -424,9 +425,10 @@ export function resolveCategoryGalleryImages(params: {
     return [branchHeroImage.trim()];
   }
 
-  if (rawCatImages.length > 0) {
-    return rawCatImages;
+  const validFallbackImages = rawCatImages.filter((img) => img !== '/hero-main.jpg');
+  if (validFallbackImages.length > 0) {
+    return validFallbackImages;
   }
 
-  return ['/hero-main.jpg'];
+  return [];
 }

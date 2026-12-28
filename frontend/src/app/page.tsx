@@ -106,6 +106,11 @@ export default function HomePage() {
   const showroomGallery = settings.showroomGallery || [];
   const businessEvents = settings.businessEvents;
 
+  const heroImageUrl =
+    settings.heroImageUrl && settings.heroImageUrl.trim() !== '/hero-main.jpg'
+      ? settings.heroImageUrl.trim()
+      : '';
+
   const displayBranches =
     branches.length > 0
       ? branches
@@ -120,7 +125,7 @@ export default function HomePage() {
             email: settings.contactEmail,
             description:
               'A comfortable hotel in Damaturu GRA with 8 room types, from Economy rooms to spacious Apartments.',
-            heroImage: '/hero-main.jpg',
+            heroImage: null,
             galleryImages: [],
             policies: {},
             isActive: true,
@@ -136,7 +141,7 @@ export default function HomePage() {
             email: settings.contactEmail,
             description:
               'A quiet, comfortable hotel in New GRA, Gombe for business travelers and family stays.',
-            heroImage: '/experience-story.jpg',
+            heroImage: null,
             galleryImages: [],
             policies: {},
             isActive: true,
@@ -152,11 +157,11 @@ export default function HomePage() {
       <section className="relative min-h-[580px] sm:min-h-[640px] flex flex-col justify-between bg-[#091E32] text-white overflow-visible">
         <div
           className={`absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${
-            hydrated ? 'opacity-100' : 'opacity-0'
+            hydrated && heroImageUrl ? 'opacity-100' : 'opacity-0'
           }`}
           style={
-            hydrated
-              ? { backgroundImage: `url('${settings.heroImageUrl || '/hero-main.jpg'}')` }
+            hydrated && heroImageUrl
+              ? { backgroundImage: `url('${heroImageUrl}')` }
               : undefined
           }
         />
@@ -374,14 +379,14 @@ export default function HomePage() {
 
             <div className="md:col-span-7 space-y-3">
               <div className="relative h-64 sm:h-80 overflow-hidden bg-slate-100">
-                {hydrated ? (
+                {hydrated && activeFeatureSlide?.src && activeFeatureSlide.src !== '/hero-main.jpg' ? (
                   <img
-                    src={activeFeatureSlide?.src || '/hero-main.jpg'}
-                    alt={activeFeatureSlide?.caption || stayFeature.heading}
+                    src={activeFeatureSlide.src}
+                    alt={activeFeatureSlide.caption || stayFeature.heading}
                     className="w-full h-full object-cover transition duration-500"
                   />
                 ) : (
-                  <div className="w-full h-full bg-slate-200 animate-pulse" />
+                  <div className="w-full h-full bg-[#091E32]/10" />
                 )}
                 {activeFeatureSlide?.caption && (
                   <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 py-3 text-white text-xs font-light">
@@ -505,12 +510,14 @@ export default function HomePage() {
                   href={`/branches/${branch.slug}?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`}
                   className="group bg-white border border-slate-200 hover:border-[#091E32] transition overflow-hidden flex flex-col"
                 >
-                  <div className="relative h-64 overflow-hidden bg-slate-100">
-                    <img
-                      src={branch.heroImage || '/hero-main.jpg'}
-                      alt={branch.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
-                    />
+                  <div className="relative h-64 overflow-hidden bg-[#091E32]">
+                    {branch.heroImage && branch.heroImage.trim() !== '/hero-main.jpg' ? (
+                      <img
+                        src={branch.heroImage}
+                        alt={branch.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                      />
+                    ) : null}
                     <span className="absolute top-4 left-4 px-3 py-1 bg-white/90 text-[#091E32] text-[10px] font-bold uppercase tracking-[0.2em]">
                       {branch.state}
                     </span>

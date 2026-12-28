@@ -252,21 +252,29 @@ function RoomCategoryCheckoutContent() {
                     setTouchStartX(null);
                   }}
                 >
-                  <img
-                    src={galleryImages[safeActiveImage]}
-                    alt={`${category.name} — Photo ${safeActiveImage + 1}`}
-                    onClick={() => setLightboxOpen(true)}
-                    className="w-full h-full object-cover cursor-zoom-in transition duration-300"
-                  />
+                  {galleryImages.length > 0 ? (
+                    <>
+                      <img
+                        src={galleryImages[safeActiveImage]}
+                        alt={`${category.name} — Photo ${safeActiveImage + 1}`}
+                        onClick={() => setLightboxOpen(true)}
+                        className="w-full h-full object-cover cursor-zoom-in transition duration-300"
+                      />
 
-                  <button
-                    type="button"
-                    onClick={() => setLightboxOpen(true)}
-                    aria-label="View fullscreen"
-                    className="absolute top-3 right-3 p-2 rounded-full bg-black/55 text-white hover:bg-black/75 transition"
-                  >
-                    <Maximize2 className="w-4 h-4" />
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => setLightboxOpen(true)}
+                        aria-label="View fullscreen"
+                        className="absolute top-3 right-3 p-2 rounded-full bg-black/55 text-white hover:bg-black/75 transition"
+                      >
+                        <Maximize2 className="w-4 h-4" />
+                      </button>
+                    </>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-white/50 text-xs">
+                      No room photo uploaded yet
+                    </div>
+                  )}
 
                   {galleryImages.length > 1 && (
                     <>

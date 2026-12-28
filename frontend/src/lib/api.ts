@@ -515,8 +515,26 @@ export function updateOpsCategory(
   });
 }
 
+export function deleteOpsCategory(
+  id: string
+): Promise<{ deleted: boolean; id: string; name: string }> {
+  return apiRequest(`/api/ops/categories/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    requireAuth: true,
+  });
+}
+
 export function createOpsRoom(input: CreateRoomInput): Promise<unknown> {
   return apiRequest('/api/ops/rooms', { method: 'POST', body: input, requireAuth: true });
+}
+
+export function deleteOpsRoom(
+  id: string
+): Promise<{ deleted: boolean; id: string; roomNumber: string }> {
+  return apiRequest(`/api/ops/rooms/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    requireAuth: true,
+  });
 }
 
 export function toggleRoomMaintenance(
