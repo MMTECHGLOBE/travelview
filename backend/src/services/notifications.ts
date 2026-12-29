@@ -168,19 +168,34 @@ class NotificationService {
     roleLabel: string;
     branchName?: string | null;
     inviteUrl: string;
+    logoUrl?: string | null;
+    websiteName?: string | null;
   }): Promise<boolean> {
+    const brandName = payload.websiteName || 'Travel View Hotels';
+    const logoCell = payload.logoUrl
+      ? `<td style="width:48px;vertical-align:middle;padding-right:12px;">
+          <img src="${payload.logoUrl}" alt="${brandName}" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:contain;background:#FFFFFF;border-radius:10px;padding:3px;" />
+        </td>`
+      : '';
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to Travel View Hotels</title>
+  <title>Welcome to ${brandName}</title>
 </head>
 <body style="margin:0;padding:24px 12px;background:#FAF8F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#091E32;">
   <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E6E2DA;">
-    <div style="background:#091E32;padding:28px 24px;text-align:center;border-bottom:3px solid #166970;">
-      <div style="color:#EAF3F3;font-size:11px;letter-spacing:3px;font-weight:700;text-transform:uppercase;">Travel View Hotels</div>
-      <h1 style="margin:8px 0 0;color:#FFFFFF;font-size:22px;font-weight:700;">Welcome to the Team!</h1>
+    <div style="background:#091E32;padding:22px 24px;border-bottom:3px solid #166970;">
+      <table role="presentation" style="width:100%;border-collapse:collapse;">
+        <tr>
+          ${logoCell}
+          <td style="vertical-align:middle;text-align:left;">
+            <div style="color:#EAF3F3;font-size:11px;letter-spacing:2.5px;font-weight:700;text-transform:uppercase;">${brandName}</div>
+            <h1 style="margin:4px 0 0;color:#FFFFFF;font-size:20px;font-weight:700;">Welcome to the Team!</h1>
+          </td>
+        </tr>
+      </table>
     </div>
     <div style="padding:26px;">
       <p style="margin:0 0 14px;font-size:14px;line-height:1.6;">

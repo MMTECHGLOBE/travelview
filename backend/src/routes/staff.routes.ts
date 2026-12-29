@@ -218,12 +218,22 @@ staffRouter.post(
         },
       });
 
+      const cmsRow = await prisma.siteSetting
+        .findUnique({ where: { key: 'travelview_website_cms' }, select: { value: true } })
+        .catch(() => null);
+      const cmsVal =
+        cmsRow?.value && typeof cmsRow.value === 'object'
+          ? (cmsRow.value as { logoUrl?: string | null; websiteName?: string | null })
+          : null;
+
       const invitationSent = await notificationService.sendStaffInviteEmail({
         email,
         fullName,
         roleLabel: ROLE_LABELS[role],
         branchName: staffProfile.branch?.name ?? null,
         inviteUrl,
+        logoUrl: cmsVal?.logoUrl ?? null,
+        websiteName: cmsVal?.websiteName ?? null,
       });
 
       res.status(201).json(

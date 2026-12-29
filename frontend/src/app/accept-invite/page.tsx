@@ -100,9 +100,36 @@ function AcceptInviteContent() {
 
   if (loadingInvite) {
     return (
-      <div className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center px-4 text-ink-primary">
-        <Loader2 className="w-8 h-8 animate-spin text-brand-action" />
-        <p className="mt-3 text-xs text-ink-muted">Loading your staff invitation...</p>
+      <div className="min-h-screen bg-surface-canvas flex flex-col text-ink-primary">
+        <header className="w-full px-4 sm:px-8 pt-5 pb-2">
+          <Link href="/" className="inline-flex items-center gap-3 min-w-0">
+            {settings.logoUrl ? (
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-surface-border flex items-center justify-center flex-shrink-0 overflow-hidden p-1 shadow-sm">
+                <img
+                  src={settings.logoUrl}
+                  alt={settings.websiteName}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-base flex-shrink-0 shadow-sm">
+                {settings.monogram || 'TV'}
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="font-serif font-semibold text-sm sm:text-base tracking-[0.12em] leading-none truncate uppercase text-ink-primary">
+                {settings.websiteName}
+              </div>
+              <div className="text-[9px] uppercase tracking-[0.24em] text-ink-muted mt-1 truncate">
+                {settings.tagline}
+              </div>
+            </div>
+          </Link>
+        </header>
+        <div className="flex-1 flex flex-col items-center justify-center px-4">
+          <Loader2 className="w-8 h-8 animate-spin text-brand-action" />
+          <p className="mt-3 text-xs text-ink-muted">Loading your staff invitation...</p>
+        </div>
       </div>
     );
   }
@@ -110,21 +137,36 @@ function AcceptInviteContent() {
   const firstName = inviteInfo?.fullName?.split(' ')[0] || 'Team Member';
 
   return (
-    <div className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center px-4 py-12 text-ink-primary">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border border-surface-border font-serif font-bold text-2xl text-[#091E32] shadow-md overflow-hidden">
-            {settings.logoUrl ? (
+    <div className="min-h-screen bg-surface-canvas flex flex-col text-ink-primary">
+      <header className="w-full px-4 sm:px-8 pt-5 pb-2">
+        <Link href="/" className="inline-flex items-center gap-3 min-w-0">
+          {settings.logoUrl ? (
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-surface-border flex items-center justify-center flex-shrink-0 overflow-hidden p-1 shadow-sm">
               <img
                 src={settings.logoUrl}
                 alt={settings.websiteName}
-                className="w-full h-full object-contain bg-white p-1.5"
+                className="w-full h-full object-contain"
               />
-            ) : (
-              <span>{settings.monogram || 'TV'}</span>
-            )}
+            </div>
+          ) : (
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-base flex-shrink-0 shadow-sm">
+              {settings.monogram || 'TV'}
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="font-serif font-semibold text-sm sm:text-base tracking-[0.12em] leading-none truncate uppercase text-ink-primary">
+              {settings.websiteName}
+            </div>
+            <div className="text-[9px] uppercase tracking-[0.24em] text-ink-muted mt-1 truncate">
+              {settings.tagline}
+            </div>
           </div>
+        </Link>
+      </header>
 
+      <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-10">
+      <div className="w-full max-w-md space-y-6">
+        <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-action-subtle border border-brand-action/30 text-[11px] font-semibold text-brand-action">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Welcome to {settings.websiteName}</span>
@@ -265,6 +307,7 @@ function AcceptInviteContent() {
             </>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
