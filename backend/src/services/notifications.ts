@@ -172,10 +172,8 @@ class NotificationService {
     websiteName?: string | null;
   }): Promise<boolean> {
     const brandName = payload.websiteName || 'Travel View Hotels';
-    const logoCell = payload.logoUrl
-      ? `<td style="width:48px;vertical-align:middle;padding-right:12px;">
-          <img src="${payload.logoUrl}" alt="${brandName}" width="44" height="44" style="display:block;width:44px;height:44px;object-fit:contain;background:#FFFFFF;border-radius:10px;padding:3px;" />
-        </td>`
+    const logoBlock = payload.logoUrl
+      ? `<img src="${payload.logoUrl}" alt="${brandName}" width="56" height="56" style="display:block;width:56px;height:56px;object-fit:contain;background:#FFFFFF;border-radius:12px;padding:4px;margin:0 auto 12px;" />`
       : '';
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -186,16 +184,10 @@ class NotificationService {
 </head>
 <body style="margin:0;padding:24px 12px;background:#FAF8F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#091E32;">
   <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E6E2DA;">
-    <div style="background:#091E32;padding:22px 24px;border-bottom:3px solid #166970;">
-      <table role="presentation" style="width:100%;border-collapse:collapse;">
-        <tr>
-          ${logoCell}
-          <td style="vertical-align:middle;text-align:left;">
-            <div style="color:#EAF3F3;font-size:11px;letter-spacing:2.5px;font-weight:700;text-transform:uppercase;">${brandName}</div>
-            <h1 style="margin:4px 0 0;color:#FFFFFF;font-size:20px;font-weight:700;">Welcome to the Team!</h1>
-          </td>
-        </tr>
-      </table>
+    <div style="background:#091E32;padding:26px 24px;text-align:center;border-bottom:3px solid #166970;">
+      ${logoBlock}
+      <div style="color:#EAF3F3;font-size:11px;letter-spacing:2.5px;font-weight:700;text-transform:uppercase;">${brandName}</div>
+      <h1 style="margin:6px 0 0;color:#FFFFFF;font-size:21px;font-weight:700;">Welcome to the Team!</h1>
     </div>
     <div style="padding:26px;">
       <p style="margin:0 0 14px;font-size:14px;line-height:1.6;">

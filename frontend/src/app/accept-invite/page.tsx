@@ -101,10 +101,10 @@ function AcceptInviteContent() {
   if (loadingInvite) {
     return (
       <div className="min-h-screen bg-surface-canvas flex flex-col text-ink-primary">
-        <header className="w-full px-4 sm:px-8 pt-5 pb-2">
-          <Link href="/" className="inline-flex items-center gap-3 min-w-0">
+        <header className="w-full px-4 sm:px-8 pt-6 pb-2 flex justify-center">
+          <Link href="/" className="inline-flex flex-col items-center gap-2 text-center">
             {settings.logoUrl ? (
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-surface-border flex items-center justify-center flex-shrink-0 overflow-hidden p-1 shadow-sm">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-surface-border flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5 shadow-sm">
                 <img
                   src={settings.logoUrl}
                   alt={settings.websiteName}
@@ -112,15 +112,15 @@ function AcceptInviteContent() {
                 />
               </div>
             ) : (
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-base flex-shrink-0 shadow-sm">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-xl flex-shrink-0 shadow-sm">
                 {settings.monogram || 'TV'}
               </div>
             )}
-            <div className="min-w-0">
-              <div className="font-serif font-semibold text-sm sm:text-base tracking-[0.12em] leading-none truncate uppercase text-ink-primary">
+            <div>
+              <div className="font-serif font-semibold text-sm sm:text-base tracking-[0.12em] leading-none uppercase text-ink-primary">
                 {settings.websiteName}
               </div>
-              <div className="text-[9px] uppercase tracking-[0.24em] text-ink-muted mt-1 truncate">
+              <div className="text-[9px] uppercase tracking-[0.24em] text-ink-muted mt-1">
                 {settings.tagline}
               </div>
             </div>
@@ -138,10 +138,10 @@ function AcceptInviteContent() {
 
   return (
     <div className="min-h-screen bg-surface-canvas flex flex-col text-ink-primary">
-      <header className="w-full px-4 sm:px-8 pt-5 pb-2">
-        <Link href="/" className="inline-flex items-center gap-3 min-w-0">
+      <header className="w-full px-4 sm:px-8 pt-6 pb-2 flex justify-center">
+        <Link href="/" className="inline-flex flex-col items-center gap-2 text-center">
           {settings.logoUrl ? (
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-surface-border flex items-center justify-center flex-shrink-0 overflow-hidden p-1 shadow-sm">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-surface-border flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5 shadow-sm">
               <img
                 src={settings.logoUrl}
                 alt={settings.websiteName}
@@ -149,15 +149,15 @@ function AcceptInviteContent() {
               />
             </div>
           ) : (
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-base flex-shrink-0 shadow-sm">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#091E32] flex items-center justify-center font-serif font-semibold text-white text-xl flex-shrink-0 shadow-sm">
               {settings.monogram || 'TV'}
             </div>
           )}
-          <div className="min-w-0">
-            <div className="font-serif font-semibold text-sm sm:text-base tracking-[0.12em] leading-none truncate uppercase text-ink-primary">
+          <div>
+            <div className="font-serif font-semibold text-sm sm:text-base tracking-[0.12em] leading-none uppercase text-ink-primary">
               {settings.websiteName}
             </div>
-            <div className="text-[9px] uppercase tracking-[0.24em] text-ink-muted mt-1 truncate">
+            <div className="text-[9px] uppercase tracking-[0.24em] text-ink-muted mt-1">
               {settings.tagline}
             </div>
           </div>
