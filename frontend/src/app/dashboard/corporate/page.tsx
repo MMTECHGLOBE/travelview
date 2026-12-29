@@ -257,8 +257,8 @@ export default function CorporateDashboardPage() {
       setFeedback({
         type: 'ok',
         text: result.invitationSent
-          ? `Invite email sent to ${result.staffProfile.email}.`
-          : `Staff account created for ${result.staffProfile.email}.`,
+          ? `Activation email sent to ${result.staffProfile.email}. You can also copy the link below.`
+          : `Account created for ${result.staffProfile.email}, but email delivery did not send (check RESEND_API_KEY / verified sender in Coolify). Copy and share the activation link below.`,
       });
       setInviteEmail('');
       setInviteName('');

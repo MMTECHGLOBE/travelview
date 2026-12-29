@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Branch, ROLE_LABELS, StaffProfile, StaffRole, isLegacyHeroImage, isStockPlaceholderImage } from '@travelview/shared';
-import { BedDouble, Building2, Check, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
+import { BedDouble, Building2, Check, Copy, ImagePlus, Loader2, Plus, Trash2, Upload, UserCheck, UserPlus, UserX, Wrench } from 'lucide-react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { useAuth } from '@/context/AuthContext';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
@@ -95,6 +95,8 @@ function BranchManagerContent() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteRole, setInviteRole] = useState<StaffRole>('front_desk');
+  const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   useEffect(() => {
     if (!staffProfile) return;
@@ -438,6 +440,8 @@ function BranchManagerContent() {
   const handleInviteStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+    setLastInviteUrl(null);
+    setCopiedInvite(false);
     try {
       const res = await inviteStaff({
         email: inviteEmail,
@@ -447,7 +451,15 @@ function BranchManagerContent() {
       });
       setInviteEmail('');
       setInviteName('');
-      setFeedback({ type: 'ok', text: `Invited ${res.staffProfile.fullName} to this branch.` });
+      if (res.inviteUrl) {
+        setLastInviteUrl(res.inviteUrl);
+      }
+      setFeedback({
+        type: 'ok',
+        text: res.invitationSent
+          ? `Activation email sent to ${res.staffProfile.email}. You can also copy the link below.`
+          : `Account created for ${res.staffProfile.email}, but email delivery did not send (check RESEND_API_KEY / verified sender in Coolify). Copy and share the activation link below.`,
+      });
       await loadBranchWorkspace();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Invite failed.' });
@@ -481,13 +493,31 @@ function BranchManagerContent() {
 
       {feedback && (
         <div
-          className={`p-3.5 rounded-xl text-xs font-medium border ${
+          className={`p-3.5 rounded-xl text-xs font-medium border flex flex-wrap items-center justify-between gap-3 ${
             feedback.type === 'ok'
               ? 'bg-brand-action-subtle border-brand-action/35 text-ink-primary'
               : 'bg-red-50 border-red-200 text-red-700'
           }`}
         >
-          {feedback.text}
+          <span>{feedback.text}</span>
+          {feedback.type === 'ok' && lastInviteUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(lastInviteUrl);
+                setCopiedInvite(true);
+                setTimeout(() => setCopiedInvite(false), 2500);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-navy text-white text-[11px] font-semibold hover:bg-brand-navy-hover transition"
+            >
+              {copiedInvite ? (
+                <Check className="w-3.5 h-3.5 text-emerald-300" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedInvite ? 'Copied Link!' : 'Copy Activation Link'}</span>
+            </button>
+          )}
         </div>
       )}
 
