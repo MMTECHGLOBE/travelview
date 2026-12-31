@@ -25,7 +25,7 @@ const bookingRateLimiter = createRateLimiter({
 });
 
 const lookupQuerySchema = z.object({
-  ref: z.string().min(4).max(40),
+  ref: z.string().max(40).optional(),
   contact: z.string().min(4).max(180),
 });
 
@@ -260,52 +260,159 @@ bookingsRouter.get(
   }
 );
 
+function normalizeDigits(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+function matchesGuestContact(bookingEmail: string, bookingPhone: string, rawContact: string): boolean {
+  const contact = rawContact.trim().toLowerCase();
+  if (!contact) return false;
+  if (bookingEmail.toLowerCase() === contact) return true;
+
+  const cleanPhone = bookingPhone.replace(/\s+/g, '').toLowerCase();
+  const cleanInputPhone = contact.replace(/\s+/g, '');
+  if (cleanPhone === cleanInputPhone) return true;
+
+  const phoneDigits = normalizeDigits(bookingPhone);
+  const inputDigits = normalizeDigits(rawContact);
+  if (inputDigits.length >= 7 && phoneDigits.length >= 7) {
+    if (phoneDigits === inputDigits) return true;
+    // Handle Nigerian local (080...) vs international (+23480...) formats
+    const tailLen = Math.min(10, phoneDigits.length, inputDigits.length);
+    if (tailLen >= 7 && phoneDigits.slice(-tailLen) === inputDigits.slice(-tailLen)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const PUBLIC_LOOKUP_INCLUDE = {
+  branch: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      state: true,
+      address: true,
+      phone: true,
+      policies: true,
+    },
+  },
+  category: { select: { id: true, name: true, slug: true, basePricePerNight: true } },
+  assignedRoom: { select: { roomNumber: true, floor: true } },
+} as const;
+
+async function findBookingsByContact(rawContact: string, rawRef?: string) {
+  const contact = rawContact.trim().toLowerCase();
+  const ref = rawRef?.trim().toUpperCase() || '';
+
+  if (ref) {
+    const booking = await prisma.booking.findUnique({
+      where: { bookingRef: ref },
+      include: PUBLIC_LOOKUP_INCLUDE,
+    });
+    if (!booking) {
+      throw new NotFoundError(`Reservation "${ref}" was not found.`);
+    }
+    if (!matchesGuestContact(booking.guestEmail, booking.guestPhone, contact)) {
+      throw new NotFoundError('Reservation reference and email/phone combination do not match.');
+    }
+    return [booking];
+  }
+
+  const isEmail = contact.includes('@');
+  if (isEmail) {
+    const matches = await prisma.booking.findMany({
+      where: {
+        guestEmail: { equals: contact, mode: 'insensitive' },
+      },
+      include: PUBLIC_LOOKUP_INCLUDE,
+      orderBy: { createdAt: 'desc' },
+      take: 25,
+    });
+    return matches;
+  }
+
+  const inputDigits = normalizeDigits(rawContact);
+  if (inputDigits.length < 7) {
+    throw new BadRequestError(
+      'Please enter a valid email address or phone number (at least 7 digits).'
+    );
+  }
+  const suffix = inputDigits.slice(-7);
+  const candidates = await prisma.booking.findMany({
+    where: {
+      OR: [
+        { guestPhone: { contains: suffix } },
+        { guestPhone: { contains: inputDigits.slice(-4) } },
+      ],
+    },
+    include: PUBLIC_LOOKUP_INCLUDE,
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  return candidates
+    .filter((b) => matchesGuestContact(b.guestEmail, b.guestPhone, rawContact))
+    .slice(0, 25);
+}
+
 /**
- * GET /api/bookings/lookup?ref=...&contact=...
- * Public self-service reservation lookup using booking_ref + guest email or phone.
+ * GET /api/bookings/lookup-list?contact=...&ref=...
+ * Public self-service reservation lookup by email or phone only (booking code optional).
+ * Returns all matching reservations ordered newest-first.
  */
 bookingsRouter.get(
-  '/lookup',
+  '/lookup-list',
+  bookingRateLimiter,
   validateRequest({ query: lookupQuerySchema }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const ref = String(req.query.ref).trim().toUpperCase();
-      const contact = String(req.query.contact).trim().toLowerCase();
+      const ref = typeof req.query.ref === 'string' ? req.query.ref : undefined;
+      const contact = String(req.query.contact);
+      const matches = await findBookingsByContact(contact, ref);
 
-      const booking = await prisma.booking.findUnique({
-        where: { bookingRef: ref },
-        include: {
-          branch: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              state: true,
-              address: true,
-              phone: true,
-              policies: true,
-            },
-          },
-          category: { select: { id: true, name: true, slug: true, basePricePerNight: true } },
-          assignedRoom: { select: { roomNumber: true, floor: true } },
-        },
-      });
-
-      if (!booking) {
-        throw new NotFoundError(`Reservation "${ref}" was not found.`);
+      if (matches.length === 0) {
+        throw new NotFoundError(
+          'No booking was found for that email address or phone number.'
+        );
       }
 
-      const cleanPhone = booking.guestPhone.replace(/\s+/g, '').toLowerCase();
-      const cleanInputPhone = contact.replace(/\s+/g, '');
-      const matchesContact =
-        booking.guestEmail.toLowerCase() === contact ||
-        cleanPhone === cleanInputPhone ||
-        cleanPhone.endsWith(cleanInputPhone);
+      res.json(
+        successResponse(
+          matches.map((b) => ({
+            ...b,
+            totalAmount: Number(b.totalAmount),
+          }))
+        )
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
-      if (!matchesContact) {
-        throw new NotFoundError('Reservation reference and email/phone combination do not match.');
+/**
+ * GET /api/bookings/lookup?ref=...&contact=...
+ * Public self-service reservation lookup using email/phone (booking_ref optional).
+ */
+bookingsRouter.get(
+  '/lookup',
+  bookingRateLimiter,
+  validateRequest({ query: lookupQuerySchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const ref = typeof req.query.ref === 'string' ? req.query.ref : undefined;
+      const contact = String(req.query.contact);
+      const matches = await findBookingsByContact(contact, ref);
+
+      if (matches.length === 0) {
+        throw new NotFoundError(
+          'No booking was found for that email address or phone number.'
+        );
       }
 
+      const booking = matches[0];
       res.json(
         successResponse({
           ...booking,

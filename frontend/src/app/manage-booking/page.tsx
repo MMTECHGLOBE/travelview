@@ -16,7 +16,7 @@ import {
   BookingRecord,
   cancelBooking,
   fetchAvailabilityCalendar,
-  lookupBooking,
+  lookupBookingsByContact,
   modifyBooking,
 } from '@/lib/api';
 import { formatBookingStatus, formatNaira, formatPaymentMethod, formatPaymentStatus } from '@/lib/utils';
@@ -37,6 +37,7 @@ export default function ManageBookingPage() {
   const [cancelling, setCancelling] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [booking, setBooking] = useState<BookingRecord | null>(null);
+  const [matchingBookings, setMatchingBookings] = useState<BookingRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -57,16 +58,21 @@ export default function ManageBookingPage() {
     setError(null);
     setNotice(null);
     setBooking(null);
+    setMatchingBookings([]);
     setIsEditing(false);
 
     try {
-      const data = await lookupBooking(ref.trim().toUpperCase(), contact.trim());
-      setBooking(data);
+      const results = await lookupBookingsByContact(
+        contact.trim(),
+        ref.trim().toUpperCase() || undefined
+      );
+      setMatchingBookings(results);
+      setBooking(results[0] || null);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'We could not find a booking with those details. Please check your code and try again.'
+          : 'We could not find a booking with those details. Please check your email or phone number and try again.'
       );
     } finally {
       setLoading(false);
@@ -123,6 +129,9 @@ export default function ManageBookingPage() {
       }
 
       setBooking(updated);
+      setMatchingBookings((prev) =>
+        prev.map((item) => (item.bookingRef === updated.bookingRef ? updated : item))
+      );
       setIsEditing(false);
       setNotice('Your booking has been updated!');
     } catch (err) {
@@ -139,7 +148,11 @@ export default function ManageBookingPage() {
     try {
       const res = await cancelBooking(booking.bookingRef, contact.trim());
       setNotice(res.message);
-      setBooking({ ...booking, bookingStatus: 'CANCELLED' });
+      const updatedBooking = { ...booking, bookingStatus: 'CANCELLED' as const };
+      setBooking(updatedBooking);
+      setMatchingBookings((prev) =>
+        prev.map((item) => (item.bookingRef === booking.bookingRef ? updatedBooking : item))
+      );
       setIsEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not cancel your booking. Please try again.');
@@ -179,7 +192,7 @@ export default function ManageBookingPage() {
             Manage Bookings
           </h1>
           <p className="text-xs text-ink-muted">
-            Enter your booking code and email or phone number to view, change, or cancel your booking.
+            Enter your email address or phone number to retrieve your booking details. Booking code is optional.
           </p>
         </div>
 
@@ -191,18 +204,17 @@ export default function ManageBookingPage() {
             <input
               type="text"
               required
-              value={ref}
-              onChange={(e) => setRef(e.target.value)}
-              placeholder="Booking Code (e.g. DMT-2026-849201)"
-              className="rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-3 text-sm text-ink-primary uppercase placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
-            />
-            <input
-              type="text"
-              required
               value={contact}
               onChange={(e) => setContact(e.target.value)}
               placeholder="Your Email or Phone Number"
               className="rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-3 text-sm text-ink-primary placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
+            />
+            <input
+              type="text"
+              value={ref}
+              onChange={(e) => setRef(e.target.value)}
+              placeholder="Booking Code (Optional)"
+              className="rounded-xl bg-surface-canvas border border-surface-border px-3.5 py-3 text-sm text-ink-primary uppercase placeholder-ink-muted/70 focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action/25"
             />
           </div>
 
@@ -227,6 +239,50 @@ export default function ManageBookingPage() {
           <div className="p-3.5 rounded-xl bg-brand-action-subtle border border-brand-action/35 text-ink-primary text-xs font-semibold flex items-center gap-2 animate-fade-in-up">
             <CheckCircle2 className="w-4 h-4 text-brand-action flex-shrink-0" />
             <span>{notice}</span>
+          </div>
+        )}
+
+        {matchingBookings.length > 1 && (
+          <div className="rounded-2xl bg-surface-card border border-surface-border p-4 space-y-2.5 shadow-sm">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              {matchingBookings.length} Bookings Found — Select One
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {matchingBookings.map((item) => {
+                const selected = booking?.bookingRef === item.bookingRef;
+                return (
+                  <button
+                    key={item.bookingRef}
+                    type="button"
+                    onClick={() => {
+                      setBooking(item);
+                      setIsEditing(false);
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    className={`text-left p-3 rounded-xl border transition text-xs space-y-1 ${
+                      selected
+                        ? 'bg-brand-action-subtle border-brand-action text-ink-primary'
+                        : 'bg-surface-canvas border-surface-border hover:border-brand-action/60 text-ink-primary'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold">{item.bookingRef}</span>
+                      <span className="text-[10px] font-semibold text-brand-action">
+                        {formatBookingStatus(item.bookingStatus)}
+                      </span>
+                    </div>
+                    <div className="text-ink-muted truncate">
+                      {item.branch?.name} • {item.category?.name}
+                    </div>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span>{item.checkInDate.slice(0, 10)}</span>
+                      <span className="font-semibold">{formatNaira(item.totalAmount)}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

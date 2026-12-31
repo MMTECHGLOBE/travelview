@@ -387,8 +387,16 @@ export function createCustomerBooking(input: CreateBookingInput): Promise<{
 }
 
 export function lookupBooking(ref: string, contact: string): Promise<BookingRecord> {
-  const qs = new URLSearchParams({ ref, contact });
+  const qs = new URLSearchParams({ contact, ...(ref ? { ref } : {}) });
   return apiRequest<BookingRecord>(`/api/bookings/lookup?${qs.toString()}`);
+}
+
+export function lookupBookingsByContact(
+  contact: string,
+  ref?: string
+): Promise<BookingRecord[]> {
+  const qs = new URLSearchParams({ contact, ...(ref ? { ref } : {}) });
+  return apiRequest<BookingRecord[]>(`/api/bookings/lookup-list?${qs.toString()}`);
 }
 
 export function cancelBooking(
