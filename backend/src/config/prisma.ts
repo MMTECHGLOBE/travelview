@@ -3,7 +3,7 @@ import { env } from './env';
 
 function normalizePrismaDatabaseUrl(rawUrl: string): string {
   if (!rawUrl) return rawUrl;
-  // Supabase transaction pooler (:6543) requires pgbouncer=true for Prisma
+  // Transaction pooler (:6543) requires pgbouncer=true for Prisma
   if (rawUrl.includes(':6543') && !rawUrl.includes('pgbouncer=true')) {
     const sep = rawUrl.includes('?') ? '&' : '?';
     return `${rawUrl}${sep}pgbouncer=true&connection_limit=5`;

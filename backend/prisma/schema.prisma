@@ -1,6 +1,6 @@
 // =============================================================================
 // PRISMA SCHEMA - TRAVEL VIEW HOTEL MULTI-BRANCH HOSPITALITY PLATFORM (v2)
-// Database Provider: PostgreSQL (Supabase Transaction Pooler + Direct URL)
+// Database Provider: PostgreSQL (Coolify — Prisma Migrations Single Source of Truth)
 // =============================================================================
 
 generator client {
@@ -46,6 +46,7 @@ enum StaffRole {
   food_and_beverage
   maintenance_supervisor
   maintenance_technician
+  maintenance
   utilities_manager
 
   @@map("staff_role")
@@ -187,16 +188,17 @@ model BranchDepartment {
 // -----------------------------------------------------------------------------
 
 model StaffProfile {
-  id           String    @id @db.Uuid // Matches Supabase auth.users.id
-  branchId     String?   @map("branch_id") @db.Uuid // NULL for super_admin and corporate_viewer
-  departmentId String?   @map("department_id") @db.Uuid
-  fullName     String    @map("full_name") @db.VarChar(150)
-  email        String    @unique @db.VarChar(180)
-  phone        String?   @db.VarChar(40)
-  role         StaffRole
-  isActive     Boolean   @default(true) @map("is_active")
-  invitedBy    String?   @map("invited_by") @db.Uuid
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id             String    @id @db.Uuid // Matches auth_accounts.id
+  branchId       String?   @map("branch_id") @db.Uuid // NULL for super_admin and corporate_viewer
+  departmentId   String?   @map("department_id") @db.Uuid
+  fullName       String    @map("full_name") @db.VarChar(150)
+  email          String    @unique @db.VarChar(180)
+  phone          String?   @db.VarChar(40)
+  role           StaffRole
+  managerPinHash String?   @map("manager_pin_hash") @db.Text
+  isActive       Boolean   @default(true) @map("is_active")
+  invitedBy      String?   @map("invited_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   branch     Branch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
   department BranchDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
@@ -1008,6 +1010,7 @@ model AuditLog {
   summary         String   @db.Text
   beforeData      Json?    @map("before_data")
   afterData       Json?    @map("after_data")
+  metadata        Json?
   performedById   String   @map("performed_by_id") @db.Uuid
   performedByName String   @map("performed_by_name") @db.VarChar(150)
   performedByRole String   @map("performed_by_role") @db.VarChar(60)
@@ -1018,6 +1021,10 @@ model AuditLog {
 
   @@index([branchId, createdAt])
   @@index([module, createdAt])
+  @@index([action])
   @@index([entityType, entityId])
+  @@index([entityId])
+  @@index([performedById])
+  @@index([createdAt])
   @@map("ops_audit_logs")
 }

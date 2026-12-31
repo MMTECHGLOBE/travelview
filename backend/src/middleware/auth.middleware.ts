@@ -39,8 +39,8 @@ function extractBearerToken(req: Request): string | null {
 }
 
 /**
- * 1. Strictly verifies Supabase Auth Bearer JWT on every protected request.
- *    No token prefix shortcuts or client-forged tokens are ever accepted.
+ * 1. Strictly verifies signed self-hosted Bearer JWT on every protected request.
+ *    No hardcoded fallback secret, token prefix shortcuts, or forged tokens are accepted.
  */
 export async function authenticateJwt(
   req: Request,

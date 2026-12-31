@@ -190,6 +190,12 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
     'maintenance:work',
     'store:read',
   ],
+  maintenance: [
+    'branch:read',
+    'maintenance:read',
+    'maintenance:work',
+    'store:read',
+  ],
   utilities_manager: [
     'branch:read',
     'diesel:read',
@@ -217,6 +223,7 @@ export const ROLE_TO_DEPARTMENT_KEY: Partial<Record<StaffRole, DepartmentKey>> =
   food_and_beverage: 'food_and_beverage',
   maintenance_supervisor: 'maintenance',
   maintenance_technician: 'maintenance',
+  maintenance: 'maintenance',
   utilities_manager: 'maintenance',
 };
 
@@ -235,6 +242,7 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
   food_and_beverage: 'Food & Beverages',
   maintenance_supervisor: 'Maintenance Supervisor',
   maintenance_technician: 'Maintenance Technician',
+  maintenance: 'Maintenance Technician',
   utilities_manager: 'Utilities Manager',
 };
 
@@ -277,6 +285,7 @@ export function canInviteRole(inviterRole: StaffRole, targetRole: StaffRole): bo
       'food_and_beverage',
       'maintenance_supervisor',
       'maintenance_technician',
+      'maintenance',
       'utilities_manager',
     ];
     return allowedTargets.includes(targetRole);
@@ -312,6 +321,7 @@ export function getDashboardRouteForRole(role: StaffRole | null | undefined): st
       return '/dashboard/store';
     case 'maintenance_supervisor':
     case 'maintenance_technician':
+    case 'maintenance':
       return '/dashboard/maintenance';
     case 'utilities_manager':
       return '/dashboard/diesel';

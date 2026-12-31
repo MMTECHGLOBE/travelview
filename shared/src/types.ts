@@ -31,6 +31,7 @@ export const STAFF_ROLES = [
   'food_and_beverage',
   'maintenance_supervisor',
   'maintenance_technician',
+  'maintenance',
   'utilities_manager',
 ] as const;
 
@@ -51,6 +52,7 @@ export const BRANCH_ROLES: readonly StaffRole[] = [
   'food_and_beverage',
   'maintenance_supervisor',
   'maintenance_technician',
+  'maintenance',
   'utilities_manager',
 ] as const;
 

@@ -35,6 +35,7 @@ const MAINT_READ_ROLES = [
   'branch_manager',
   'maintenance_supervisor',
   'maintenance_technician',
+  'maintenance',
   'accounts',
 ] as const;
 
@@ -57,6 +58,7 @@ const MAINT_WORK_ROLES = [
   'branch_manager',
   'maintenance_supervisor',
   'maintenance_technician',
+  'maintenance',
 ] as const;
 
 const MAINT_VERIFY_ROLES = [
@@ -138,7 +140,7 @@ maintenanceRouter.get(
           where: {
             ...branchFilter,
             // Technicians see tasks assigned to them or unassigned pending tasks in their branch
-            ...(staff.role === 'maintenance_technician'
+            ...(staff.role === 'maintenance_technician' || staff.role === 'maintenance'
               ? { OR: [{ assignedToId: staff.id }, { status: 'PENDING' }] }
               : {}),
           },
@@ -183,7 +185,7 @@ maintenanceRouter.get(
           where: {
             ...branchFilter,
             isActive: true,
-            role: { in: ['maintenance_technician', 'maintenance_supervisor'] },
+            role: { in: ['maintenance_technician', 'maintenance', 'maintenance_supervisor'] },
           },
           select: { id: true, fullName: true, role: true, branchId: true, phone: true },
           orderBy: { fullName: 'asc' },
@@ -323,6 +325,7 @@ maintenanceRouter.post(
             'branch_manager',
             'maintenance_supervisor',
             'maintenance_technician',
+            'maintenance',
           ],
           module: 'MAINTENANCE',
           severity: priority === 'EMERGENCY' ? 'ALERT' : 'WARNING',
@@ -400,7 +403,7 @@ maintenanceRouter.post(
 
       await createOpsNotification(prisma, {
         branchId: existing.branchId,
-        targetRoles: ['maintenance_technician', 'maintenance_supervisor'],
+        targetRoles: ['maintenance_technician', 'maintenance', 'maintenance_supervisor'],
         targetUserId: tech.id,
         module: 'MAINTENANCE',
         severity: updated.priority === 'EMERGENCY' ? 'ALERT' : 'INFO',

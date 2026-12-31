@@ -15,6 +15,7 @@ import { maintenanceRouter } from './maintenance.routes';
 import { dieselRouter } from './diesel.routes';
 import { electricityRouter } from './electricity.routes';
 import { opsHubRouter } from './ops-hub.routes';
+import { auditLogsRouter } from './audit-logs.routes';
 import { ensureOpsSchemaReady } from '../services/ops-bootstrap.service';
 
 export const apiRouter = Router();
@@ -42,4 +43,5 @@ apiRouter.use('/ops/diesel', dieselRouter);
 apiRouter.use('/ops/electricity', electricityRouter);
 apiRouter.use('/ops/hub', opsHubRouter);
 apiRouter.use('/ops', opsRouter);
+apiRouter.use('/audit-logs', ensureOpsMiddleware, auditLogsRouter);
 apiRouter.use('/settings', settingsRouter);

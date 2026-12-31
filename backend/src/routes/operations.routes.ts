@@ -574,6 +574,7 @@ opsRouter.patch(
                 'branch_manager',
                 'maintenance_supervisor',
                 'maintenance_technician',
+                'maintenance',
               ],
               module: 'MAINTENANCE',
               severity: 'WARNING',

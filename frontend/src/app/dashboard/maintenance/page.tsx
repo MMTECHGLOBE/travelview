@@ -91,6 +91,7 @@ export default function MaintenanceDashboardPage() {
     'branch_manager',
     'maintenance_supervisor',
     'maintenance_technician',
+    'maintenance',
   ].includes(staffProfile?.role || '');
   const canVerify = ['super_admin', 'branch_manager', 'maintenance_supervisor'].includes(
     staffProfile?.role || ''
@@ -289,6 +290,7 @@ export default function MaintenanceDashboardPage() {
         'branch_manager',
         'maintenance_supervisor',
         'maintenance_technician',
+        'maintenance',
         'accounts',
       ]}
     >

@@ -38,6 +38,21 @@ const idParamSchema = z.object({
   id: uuidSchema,
 });
 
+const SAFE_STAFF_SELECT = {
+  id: true,
+  branchId: true,
+  departmentId: true,
+  fullName: true,
+  email: true,
+  phone: true,
+  role: true,
+  isActive: true,
+  invitedBy: true,
+  createdAt: true,
+  branch: { select: { id: true, name: true, slug: true, state: true } },
+  department: { select: { id: true, name: true, departmentKey: true } },
+} as const;
+
 /**
  * GET /api/staff
  * Lists staff profiles scoped strictly to the caller's branch (or all/filtered branches for corporate roles).
@@ -55,10 +70,7 @@ staffRouter.get(
 
       const staffList = await prisma.staffProfile.findMany({
         where: whereClause,
-        include: {
-          branch: { select: { id: true, name: true, slug: true, state: true } },
-          department: { select: { id: true, name: true, departmentKey: true } },
-        },
+        select: SAFE_STAFF_SELECT,
         orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
       });
 
@@ -72,7 +84,8 @@ staffRouter.get(
 /**
  * POST /api/staff/invite
  * Invite-Only Staff Onboarding:
- * - Uses Supabase Service Role `auth.admin.inviteUserByEmail`
+ * - Self-hosted PostgreSQL auth account + 72h invitation token
+ * - Sends activation email via Resend
  * - Enforces role hierarchy (`super_admin` vs `branch_manager`)
  * - Enforces branch isolation and configured `branch_departments`
  */
@@ -161,7 +174,7 @@ staffRouter.post(
         }
       }
 
-      // 3. Provision self-hosted auth account + generate 72h invitation token (zero Supabase rate limit)
+      // 3. Provision self-hosted auth account + generate 72h invitation token
       const inviteToken = crypto.randomBytes(32).toString('hex');
       const inviteExpiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
       const inviteUrl = `${env.FRONTEND_URL}/accept-invite?token=${inviteToken}`;
@@ -212,10 +225,7 @@ staffRouter.post(
           isActive: true,
           invitedBy: inviter.id,
         },
-        include: {
-          branch: { select: { id: true, name: true, slug: true, state: true } },
-          department: { select: { id: true, name: true, departmentKey: true } },
-        },
+        select: SAFE_STAFF_SELECT,
       });
 
       const cmsRow = await prisma.siteSetting
@@ -301,10 +311,7 @@ staffRouter.patch(
       const updated = await prisma.staffProfile.update({
         where: { id },
         data: { isActive },
-        include: {
-          branch: { select: { id: true, name: true, slug: true, state: true } },
-          department: { select: { id: true, name: true, departmentKey: true } },
-        },
+        select: SAFE_STAFF_SELECT,
       });
 
       res.json(successResponse(updated));
@@ -316,7 +323,7 @@ staffRouter.patch(
 
 /**
  * PATCH /api/staff/:id/role
- * Allows Super Admin to reassign a staff member's role and branch (syncs Supabase app_metadata too).
+ * Allows Super Admin to reassign a staff member's role and branch.
  */
 staffRouter.patch(
   '/:id/role',
@@ -381,10 +388,7 @@ staffRouter.patch(
           branchId: targetBranchId,
           departmentId: targetDepartmentId,
         },
-        include: {
-          branch: { select: { id: true, name: true, slug: true, state: true } },
-          department: { select: { id: true, name: true, departmentKey: true } },
-        },
+        select: SAFE_STAFF_SELECT,
       });
 
       res.json(successResponse(updated));

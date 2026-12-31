@@ -160,6 +160,7 @@ const DASHBOARD_LINKS: NavLink[] = [
       'branch_manager',
       'maintenance_supervisor',
       'maintenance_technician',
+      'maintenance',
       'accounts',
     ],
     icon: Wrench,

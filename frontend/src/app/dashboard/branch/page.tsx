@@ -36,6 +36,7 @@ const BRANCH_INVITABLE_ROLES: StaffRole[] = [
   'food_and_beverage',
   'maintenance_supervisor',
   'maintenance_technician',
+  'maintenance',
   'utilities_manager',
 ];
 

@@ -1,17 +1,15 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import bcrypt from 'bcryptjs';
 import { PrismaClient, DepartmentKey, RoomStatus } from '@prisma/client';
-import { createClient } from '@supabase/supabase-js';
 
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const prisma = new PrismaClient();
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SUPER_ADMIN_EMAIL = (process.env.SEED_SUPER_ADMIN_EMAIL || 'talbashtech@gmail.com').trim().toLowerCase();
-const SUPER_ADMIN_PASSWORD = process.env.SEED_SUPER_ADMIN_PASSWORD || '00000';
+const SUPER_ADMIN_PASSWORD = process.env.SEED_SUPER_ADMIN_PASSWORD || '';
 
 interface SeedDepartment {
   name: string;
@@ -231,84 +229,36 @@ const GOMBE_CATEGORIES: SeedCategory[] = [
 async function seedSuperAdmin(): Promise<void> {
   console.log(`\n[Seed] Provisioning Corporate Super Admin (${SUPER_ADMIN_EMAIL})...`);
 
-  let authUserId: string | undefined;
+  const existingAccount = await prisma.userAccount.findUnique({
+    where: { email: SUPER_ADMIN_EMAIL },
+  });
 
-  if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
-    const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    const { data: listData, error: listErr } = await supabaseAdmin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1000,
-    });
-
-    if (listErr) {
-      throw new Error(`Failed to list Supabase auth users: ${listErr.message}`);
-    }
-
-    authUserId = listData.users.find(
-      (u) => (u.email || '').toLowerCase() === SUPER_ADMIN_EMAIL
-    )?.id;
-
-    if (!authUserId) {
-      let createResult = await supabaseAdmin.auth.admin.createUser({
-        email: SUPER_ADMIN_EMAIL,
-        password: SUPER_ADMIN_PASSWORD,
-        email_confirm: true,
-        user_metadata: {
-          full_name: 'Corporate Super Admin',
-          role: 'super_admin',
-        },
-      });
-
-      if (
-        createResult.error &&
-        SUPER_ADMIN_PASSWORD.length < 6 &&
-        createResult.error.message.toLowerCase().includes('password')
-      ) {
-        const fallbackPassword = `${SUPER_ADMIN_PASSWORD}0`.padEnd(6, '0');
-        console.warn(
-          `[Seed] Supabase Auth rejected ${SUPER_ADMIN_PASSWORD.length}-char password ("${createResult.error.message}"). ` +
-            `Retrying with 6-char fallback "${fallbackPassword}".`
-        );
-        createResult = await supabaseAdmin.auth.admin.createUser({
-          email: SUPER_ADMIN_EMAIL,
-          password: fallbackPassword,
-          email_confirm: true,
-          user_metadata: {
-            full_name: 'Corporate Super Admin',
-            role: 'super_admin',
-          },
-        });
-      }
-
-      if (createResult.error || !createResult.data.user) {
-        throw new Error(
-          `Failed to create Super Admin in Supabase Auth: ${createResult.error?.message || 'Unknown error'}`
-        );
-      }
-
-      authUserId = createResult.data.user.id;
-      console.log(`[Seed] Created Supabase Auth user for ${SUPER_ADMIN_EMAIL} (${authUserId})`);
-    } else {
-      console.log(`[Seed] Found existing Supabase Auth user for ${SUPER_ADMIN_EMAIL} (${authUserId})`);
-    }
-  } else {
-    // Fallback: link directly to existing auth.users row in Supabase PostgreSQL
-    const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT id::text AS id FROM auth.users WHERE lower(email) = lower(${SUPER_ADMIN_EMAIL}) LIMIT 1
-    `;
-    authUserId = rows[0]?.id;
-    if (!authUserId) {
-      console.warn(
-        '[Seed] WARNING: SUPABASE_SERVICE_ROLE_KEY is missing and no existing auth.users record was found. ' +
-          'Set SUPABASE_SERVICE_ROLE_KEY to auto-create the Super Admin auth user.'
-      );
-      return;
-    }
-    console.log(`[Seed] Linked existing Supabase auth.users record for ${SUPER_ADMIN_EMAIL} (${authUserId})`);
+  if (!existingAccount && !SUPER_ADMIN_PASSWORD) {
+    console.warn(
+      '[Seed] WARNING: SEED_SUPER_ADMIN_PASSWORD is not set and no auth_accounts row exists. ' +
+        'Set SEED_SUPER_ADMIN_PASSWORD to auto-create the Super Admin account.'
+    );
+    return;
   }
+
+  const passwordHash = SUPER_ADMIN_PASSWORD
+    ? await bcrypt.hash(SUPER_ADMIN_PASSWORD, 10)
+    : existingAccount?.passwordHash ?? null;
+
+  const account = await prisma.userAccount.upsert({
+    where: { email: SUPER_ADMIN_EMAIL },
+    update: {
+      ...(passwordHash ? { passwordHash } : {}),
+    },
+    create: {
+      email: SUPER_ADMIN_EMAIL,
+      fullName: 'Corporate Super Admin (Abuja HQ)',
+      passwordHash,
+    },
+  });
+
+  const authUserId = account.id;
+  console.log(`[Seed] Upserted self-hosted auth_accounts record for ${SUPER_ADMIN_EMAIL} (${authUserId})`);
 
   // 2. Upsert into PostgreSQL staff_profiles (Authorization Source of Truth)
   await prisma.staffProfile.upsert({

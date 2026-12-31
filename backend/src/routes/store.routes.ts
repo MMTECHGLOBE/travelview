@@ -36,6 +36,7 @@ const STORE_READ_ROLES = [
   'kitchen',
   'maintenance_supervisor',
   'maintenance_technician',
+  'maintenance',
   'accounts',
 ] as const;
 
